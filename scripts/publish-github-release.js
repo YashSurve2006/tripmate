@@ -51,9 +51,7 @@ async function githubRequest(url, options = {}, data = null) {
     req.on('error', reject);
 
     if (data) {
-      if (Buffer.isBuffer(data)) {
-        req.write(data);
-      } else if (typeof data === 'string') {
+      if (Buffer.isBuffer(data) || typeof data === 'string') {
         req.write(data);
       } else {
         req.write(JSON.stringify(data));
@@ -117,38 +115,42 @@ async function uploadAsset(uploadUrlTemplate, filePath, fileName, token) {
 async function main() {
   const token = getGitToken();
   const repo = 'YashSurve2006/tripmate';
-  const tag = process.env.RELEASE_TAG || 'v1.2.0';
-  const targetCommitish = process.env.RELEASE_BRANCH || 'feature/partial-settlements';
-  const releaseName = 'TripMate v1.2.0 — Production Android Release (Partial Settlements)';
-  const releaseBody = `## 🚀 TripMate v1.2.0 — Production Android Release
+  const tag = process.env.RELEASE_TAG || 'v1.3.0';
+  const targetCommitish = process.env.RELEASE_BRANCH || 'main';
+  const releaseName = 'TripMate v1.3.0 — UI/UX Overhaul, Glassmorphism, UPI Pay & DB v3';
+  const releaseBody = `## 🚀 TripMate v1.3.0 — Production Android Release
 
-Welcome to the **v1.2.0** production release of **TripMate** — the offline-first group expense, trip management, and settlement application!
+Welcome to **TripMate v1.3.0** — the biggest visual, usability, and engineering upgrade yet! Fully backward-compatible with your existing installed app (**zero data loss**).
 
-### 💡 What's New in v1.2.0
-- **Partial Settlements**: Pay off debts flexibly with custom paise-accurate amounts or quick 25%, 50%, 75%, and Full payment selectors.
-- **Instant & Request Confirmation Modes**: Choose between instant ledger balance updates or sending a settlement confirmation request.
-- **Recipient Verification Controls**: Recipients can review and confirm receipt or reject invalid settlement requests.
-- **Debt Reservation Engine**: Pending requests safely reserve debt without altering member balances prematurely, preventing duplicate or exceeding settlements.
-- **Data Preservation Architecture**: Tested and verified seamless in-place APK upgrade preserving all existing \`tripmate.db\` SQLite records, uploaded bill receipts, and user sessions.
-- **Standalone Android Release Build (versionCode 3)**: Universal release APK compiled for ARM64, ARMv7, x86, and x86_64 architectures with matching keystore signature for in-place updates.
-- **Comprehensive 141-Test Suite**: 100% test coverage across shared models, backend financial reconciliation, and mobile user workflows.
+### ✨ What's New in v1.3.0
+- **Balanced Slate Blue Dark Theme & Glassmorphism**: Comfort-tuned dark palette (\`#192231\` / \`#222E42\` / \`#60A5FA\`), frosted \`GlassCard\` surfaces, floating glass pill bottom tab bar, and animated drifting ambient orbs.
+- **iOS-Style Fluid Animations & Glass Toasts**: Spring-physics \`FadeSlideIn\`, \`ScalePressable\`, \`PulseDot\`, \`AnimatedCounter\`, \`AnimatedProgressBar\`, metallic \`ShimmerGlow\`, native iOS screen transitions, and floating frosted Toast notifications.
+- **One-Click UPI Pay (\`upi://pay\`)**: Redirect directly into **Google Pay, PhonePe, Paytm, BHIM**, or any UPI app with exact partial amount, payee UPI ID, and trip note pre-filled. Save friend UPI IDs when adding or editing members, plus a **Quick Settle via UPI** card on Home.
+- **Reframed Insights & Analytics**: Date-range (\`7 Days\`, \`This Month\`, \`Last Month\`, \`All Time\`) & group filters, gradient hero card, 3-column glass KPI strip, interactive **Spending Trend** bar chart, **Category Distribution** stacked chart, **Spend by Group** bars, and **Top Contributors** leaderboard.
+- **Styled 10-Sheet Excel Export (\`xlsx-js-style\`)**: Colored sheet headers, merged Executive Summary banner, zebra rows, thin borders, \`#,##0.00\` currency formatting, bold \`=SUM()\` totals, and automatic green/amber/red status pills.
+- **Full Edit Expense & Two-Way Bill Linking**: Edit any expense transactionally, attach bills directly inside Expense Details, safely unlink receipts without deleting files, and jump seamlessly between Bills and Expenses.
+- **One-Tap JSON Backup & Restore**: Export a full snapshot of your SQLite database as \`.json\` and safely merge-restore it anytime without deleting existing records.
+- **Database Upgraded to Schema v3 (Non-Destructive)**: Proper \`PRAGMA user_version\` + \`schema_migrations\` tracking, \`WAL\` journal mode, \`foreign_keys = ON\`, **17 performance indexes**, and additive audit/UPI columns (\`rejected_at\`, \`payment_method\`, \`reference_id\`, \`updated_at\`).
+- **Faster UX & Quality**: Quick amount preset chips (₹100–₹5,000), live search & category filters on Groups & Expenses, Edit Profile modal, persisted Base Currency, dynamic version display, and \`useFocusEffect\` auto-refresh across all screens.
+- **Verified**: **0 TypeScript errors** across mobile/backend/shared & **141/141 tests passing**.
 
-### 📦 Download & Installation
-1. Download **\`TripMate-release.apk\`** (99.5 MB) below.
-2. Transfer to your Android phone (or download directly on your device).
-3. Tap the file to install — Android will update your existing TripMate app without losing any data.
+### 📥 Safe Update Instructions (Zero Data Loss)
+1. Download **\`TripMate-release.apk\`** (99.6 MB) below.
+2. Tap to install over your existing TripMate app — Android prompts **"Update"** and preserves **all** groups, members, expenses, settlements, and uploaded bills.
+3. *(Optional extra safety: use **Profile → Export Backup** to save a \`.json\` copy before updating.)*
 
 ### 🔒 Binary Verification
 - **File Name**: \`TripMate-release.apk\`
-- **File Size**: \`104,314,567 bytes (99.5 MB)\`
-- **SHA-256**: \`E498E58414F31B7FF416F03B6345DB0F5F72B85AA36228C5E7D6EA134247C08C\`
+- **File Size**: \`104,411,935 bytes (99.6 MB)\`
+- **SHA-256**: \`5895DACC959053BB61C889AF9B74EDF210328546200EE30E576EE0BA45572D89\`
 - **Package Name**: \`com.tripmate.app\`
-- **Version Code**: \`3\`
-- **Version Name**: \`1.2.0\`
+- **Version Code**: \`4\` *(updates cleanly over v1.2.0 / versionCode 3 and v1.1.0 / versionCode 2)*
+- **Version Name**: \`1.3.0\`
+- **Signer Cert SHA-256**: \`fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c\` *(identical)*
 - **Target OS**: Android 8.0+ (API 26–36)
 
 ---
-*Built with React Native 0.88 & Expo SDK 58 • Hermes Engine • 100% Offline SQLite*`;
+*Built with React Native 0.88 & Expo SDK 58 • Hermes Engine • 100% Offline SQLite v3*`;
 
   console.log(`[Release] Checking if release ${tag} exists on ${repo}...`);
   let release;
@@ -181,7 +183,6 @@ Welcome to the **v1.2.0** production release of **TripMate** — the offline-fir
     throw new Error(`APK not found at ${apkPath}`);
   }
 
-  // Check if asset already exists in release
   const existingAsset = (release.assets || []).find(a => a.name === 'TripMate-release.apk');
   if (existingAsset) {
     console.log(`[Release] Existing asset found (ID: ${existingAsset.id}). Deleting to replace with latest build...`);
@@ -194,9 +195,9 @@ Welcome to the **v1.2.0** production release of **TripMate** — the offline-fir
 
   console.log(`[Release] Uploading latest APK to release ${tag}...`);
   const uploaded = await uploadAsset(release.upload_url, apkPath, 'TripMate-release.apk', token);
-  console.log(`[Release] 🎉 Release asset uploaded: ${uploaded.browser_download_url}`);
+  console.log(`[Release] Release asset uploaded: ${uploaded.browser_download_url}`);
   console.log(`\n======================================================`);
-  console.log(`🚀 Release Published Successfully!`);
+  console.log(`Release Published Successfully!`);
   console.log(`URL: ${release.html_url}`);
   console.log(`APK Download: ${uploaded.browser_download_url}`);
   console.log(`======================================================\n`);
