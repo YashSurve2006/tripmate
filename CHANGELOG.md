@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **One-Tap JSON Backup & Restore**: Added non-destructive full SQLite snapshot export and transactional `INSERT OR REPLACE` restore directly inside Profile.
 - **Persisted Profile & Search Filters**: Added Edit Profile modal (name, email, UPI ID), SQLite-persisted base currency, dynamic app version display, `useFocusEffect` auto-refresh across all screens, and live search + category filters on Groups and Group Expenses.
 - **Modular Code Refactor**: Extracted shared `constants/categories.ts`, group tab components (`ExpensesTab`, `DocumentsTab`, `ActivityTab`), and `ReceiptAttachmentSection`.
+- **Database Upgraded to Schema v3**: Implemented versioned `PRAGMA user_version` + `schema_migrations` tracking, `WAL` mode, `foreign_keys = ON`, 17 performance indexes, and additive audit/UPI columns (`rejected_at`, `payment_method`, `reference_id`, `updated_at`) with zero data loss.
+- **One-Click UPI App Launcher & Quick Settle**: Added `src/utils/upi.ts` supporting GPay, PhonePe, Paytm, BHIM, and generic `upi://pay`, `UPI ID` field in Add/Edit Member modals, and a **Quick Settle via UPI** banner on Home.
+- **Shimmer Effects, Live Counters, Glass Toasts & Quick Presets**: Added `AnimatedCounter`, `ShimmerGlow`, `AnimatedProgressBar`, floating glass `Toast` notifications, and quick amount preset chips (`₹100`–`₹5,000`).
+- **Production Android Release v1.3.0 (versionCode 4)**: Compiled and cryptographically verified matching `com.tripmate.app` identity & signing certificate for zero-data-loss in-place updates (`SHA-256: 5895DACC959053BB61C889AF9B74EDF210328546200EE30E576EE0BA45572D89`).
 
 ### Fixed
 - Fixed Home quick-action buttons (`Add Expense` / `New Group`) layout so both fill the row evenly 50/50.
