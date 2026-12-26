@@ -33,6 +33,8 @@ import { ConfirmationDialog } from '../../src/components/ui/ConfirmationDialog';
 
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Loading } from '../../src/components/ui/Loading';
+import { ScalePressable } from '../../src/components/ui/Motion';
+import { useToast } from '../../src/components/ui/Toast';
 import { useAuth } from '../../src/context/AuthContext';
 import { api, ReportMemberSummary } from '../../src/services/api';
 import { ActivityRow, GroupDocumentRow } from '../../src/services/database';
@@ -49,6 +51,7 @@ export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const { colors, isDark } = useTheme();
+  const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<TabOption>('OVERVIEW');
   const [group, setGroup] = useState<any>(null);
@@ -155,7 +158,7 @@ export default function GroupDetailsScreen() {
     if (group?.inviteCode) {
       try {
         Clipboard.setString(group.inviteCode);
-        Alert.alert('Invite Code Copied', `Code: ${group.inviteCode} copied to clipboard!`);
+        showToast(`Invite code copied: ${group.inviteCode}`, 'success');
       } catch {
         Alert.alert('Invite Code', `Code: ${group.inviteCode}`);
       }
@@ -455,22 +458,24 @@ export default function GroupDetailsScreen() {
           <View style={styles.quickActionsGrid}>
             {/* Row 1 */}
             <View style={styles.quickActionsRow}>
-              {/* Add Expense — Primary purple */}
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => router.push(`/add-expense?groupId=${group.id}` as any)}
+              {/* Add Expense — Primary Theme Accent */}
+              <ScalePressable
+                scaleTo={0.95}
+                containerStyle={{ flex: 1 }}
+                onPress={() => router.push(`/add-expense?defaultGroupId=${group.id}` as any)}
                 style={[styles.quickActionCard, { backgroundColor: colors.primary }]}
                 accessibilityLabel="Add Expense"
               >
-                <View style={[styles.quickActionIconBox, { backgroundColor: 'rgba(255,255,255,0.18)' }]}>
+                <View style={[styles.quickActionIconBox, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
                   <Feather name="plus" size={20} color="#FFFFFF" />
                 </View>
                 <Text style={styles.quickActionLabelPrimary}>Add Expense</Text>
-              </TouchableOpacity>
+              </ScalePressable>
 
-              {/* Add Member — Neutral elegant */}
-              <TouchableOpacity
-                activeOpacity={0.82}
+              {/* Add Member — Neutral Theme Surface */}
+              <ScalePressable
+                scaleTo={0.95}
+                containerStyle={{ flex: 1 }}
                 onPress={() => setAddMemberModalVisible(true)}
                 style={[
                   styles.quickActionCard,
@@ -478,46 +483,48 @@ export default function GroupDetailsScreen() {
                 ]}
                 accessibilityLabel="Add Member"
               >
-                <View style={[styles.quickActionIconBox, { backgroundColor: isDark ? 'rgba(124,58,237,0.15)' : colors.primaryMuted }]}>
+                <View style={[styles.quickActionIconBox, { backgroundColor: colors.primaryMuted }]}>
                   <Feather name="user-plus" size={20} color={colors.primary} />
                 </View>
                 <Text style={[styles.quickActionLabelNeutral, { color: colors.text }]}>Add Member</Text>
-              </TouchableOpacity>
+              </ScalePressable>
             </View>
 
             {/* Row 2 */}
             <View style={styles.quickActionsRow}>
-              {/* Excel Export — Green accent */}
-              <TouchableOpacity
-                activeOpacity={0.82}
+              {/* Excel Export — Emerald Green accent */}
+              <ScalePressable
+                scaleTo={0.95}
+                containerStyle={{ flex: 1 }}
                 onPress={() => setExportModalVisible(true)}
                 style={[
                   styles.quickActionCard,
-                  { backgroundColor: isDark ? 'rgba(16,124,65,0.18)' : '#F0FDF4', borderColor: isDark ? '#166534' : '#86EFAC', borderWidth: 1 },
+                  { backgroundColor: isDark ? 'rgba(16,185,129,0.14)' : '#F0FDF4', borderColor: isDark ? 'rgba(52,211,153,0.35)' : '#86EFAC', borderWidth: 1 },
                 ]}
                 accessibilityLabel="Export to Excel"
               >
-                <View style={[styles.quickActionIconBox, { backgroundColor: isDark ? 'rgba(16,124,65,0.28)' : '#DCFCE7' }]}>
-                  <MaterialCommunityIcons name="file-excel" size={20} color="#107C41" />
+                <View style={[styles.quickActionIconBox, { backgroundColor: isDark ? 'rgba(52,211,153,0.22)' : '#DCFCE7' }]}>
+                  <MaterialCommunityIcons name="file-excel" size={20} color={isDark ? '#6EE7B7' : '#107C41'} />
                 </View>
-                <Text style={[styles.quickActionLabelNeutral, { color: '#107C41' }]}>Excel Export</Text>
-              </TouchableOpacity>
+                <Text style={[styles.quickActionLabelNeutral, { color: isDark ? '#6EE7B7' : '#107C41' }]}>Excel Export</Text>
+              </ScalePressable>
 
-              {/* Upload Bill — Secondary purple */}
-              <TouchableOpacity
-                activeOpacity={0.82}
+              {/* Upload Bill — Theme Blue accent */}
+              <ScalePressable
+                scaleTo={0.95}
+                containerStyle={{ flex: 1 }}
                 onPress={() => setAddDocModalVisible(true)}
                 style={[
                   styles.quickActionCard,
-                  { backgroundColor: isDark ? 'rgba(124,58,237,0.12)' : '#F5F3FF', borderColor: isDark ? '#4C1D95' : '#DDD6FE', borderWidth: 1 },
+                  { backgroundColor: isDark ? 'rgba(96,165,250,0.12)' : '#EFF6FF', borderColor: isDark ? 'rgba(96,165,250,0.35)' : '#BFDBFE', borderWidth: 1 },
                 ]}
                 accessibilityLabel="Upload Bill"
               >
-                <View style={[styles.quickActionIconBox, { backgroundColor: isDark ? 'rgba(124,58,237,0.22)' : '#EDE9FE' }]}>
+                <View style={[styles.quickActionIconBox, { backgroundColor: isDark ? 'rgba(96,165,250,0.22)' : '#DBEAFE' }]}>
                   <Feather name="upload" size={20} color={colors.primary} />
                 </View>
-                <Text style={[styles.quickActionLabelNeutral, { color: colors.primary }]}>Upload Bill</Text>
-              </TouchableOpacity>
+                <Text style={[styles.quickActionLabelNeutral, { color: isDark ? colors.primaryLight : colors.primaryDark }]}>Upload Bill</Text>
+              </ScalePressable>
             </View>
           </View>
         </View>

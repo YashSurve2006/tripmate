@@ -9,7 +9,8 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Colors, Radius, Spacing, Typography } from '../../theme/tokens';
+import { useTheme } from '../../theme/ThemeContext';
+import { Radius, Spacing, Typography } from '../../theme/tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -41,6 +42,8 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   fullWidth = false,
 }) => {
+  const { colors } = useTheme();
+
   const getContainerStyle = (): ViewStyle => {
     let paddingVertical = 12;
     let paddingHorizontal = Spacing.lg;
@@ -55,18 +58,18 @@ export const Button: React.FC<ButtonProps> = ({
       borderRadius = Radius.lg;
     }
 
-    let backgroundColor = Colors.primary;
+    let backgroundColor = colors.primary;
     let borderWidth = 0;
     let borderColor = 'transparent';
 
     if (variant === 'secondary') {
-      backgroundColor = Colors.primaryMuted;
+      backgroundColor = colors.primaryMuted;
     } else if (variant === 'outline') {
       backgroundColor = 'transparent';
       borderWidth = 1.5;
-      borderColor = Colors.primary;
+      borderColor = colors.primary;
     } else if (variant === 'danger') {
-      backgroundColor = Colors.negative;
+      backgroundColor = colors.negative;
     } else if (variant === 'ghost') {
       backgroundColor = 'transparent';
     }
@@ -87,9 +90,10 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const getTextStyle = (): TextStyle => {
-    let color = Colors.textInverse;
-    if (variant === 'secondary') color = Colors.primaryDark;
-    if (variant === 'outline' || variant === 'ghost') color = Colors.primary;
+    let color = '#FFFFFF';
+    if (variant === 'secondary') color = colors.primaryLight;
+    if (variant === 'outline' || variant === 'ghost') color = colors.primary;
+    if (variant === 'danger') color = '#FFFFFF';
 
     return {
       ...Typography.bodyBold,
@@ -108,7 +112,7 @@ export const Button: React.FC<ButtonProps> = ({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' || variant === 'ghost' ? Colors.primary : '#FFF'}
+          color={variant === 'outline' || variant === 'ghost' ? colors.primary : '#FFF'}
         />
       ) : (
         <View style={styles.contentRow}>

@@ -27,7 +27,7 @@ import { Avatar } from '../../src/components/ui/Avatar';
 import { Button } from '../../src/components/ui/Button';
 import { GlassCard } from '../../src/components/ui/GlassCard';
 import { Loading } from '../../src/components/ui/Loading';
-import { FadeSlideIn } from '../../src/components/ui/Motion';
+import { AnimatedCounter, FadeSlideIn, ShimmerGlow } from '../../src/components/ui/Motion';
 import { getExpenseCategoryMeta } from '../../src/constants/categories';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../src/services/api';
@@ -420,8 +420,9 @@ export default function InsightsScreen() {
           colors={colors.primaryGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.heroBanner}
+          style={[styles.heroBanner, { overflow: 'hidden' }]}
         >
+          <ShimmerGlow intervalMs={5800} />
           <View style={styles.heroTopRow}>
             <Text style={styles.heroEyebrow}>
               TOTAL SPENT • {activeRangeLabel.toUpperCase()}
@@ -433,9 +434,12 @@ export default function InsightsScreen() {
             </View>
           </View>
 
-          <Text style={styles.heroTotal}>
-            {formatCurrency(totalSpentPaise, activeCurrency)}
-          </Text>
+          <AnimatedCounter
+            value={totalSpentPaise}
+            formatter={(val) => formatCurrency(val, activeCurrency)}
+            style={styles.heroTotal}
+            numberOfLines={1}
+          />
 
           <View style={styles.heroSubRow}>
             <Feather name="trending-up" size={14} color="rgba(255,255,255,0.9)" />

@@ -48,6 +48,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   const [nickname, setNickname] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [upiId, setUpiId] = useState('');
   const [role, setRole] = useState<'MEMBER' | 'ADMIN'>('MEMBER');
   const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0]);
   const [saving, setSaving] = useState(false);
@@ -58,6 +59,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
     setNickname('');
     setEmail('');
     setPhone('');
+    setUpiId('');
     setRole('MEMBER');
     setSelectedColor(AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
     setError(null);
@@ -94,6 +96,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
           nickname: nickname.trim() || undefined,
           email: email.trim() || undefined,
           phone: phone.trim() || undefined,
+          upiId: upiId.trim() || undefined,
           role,
           avatarColor: selectedColor,
         },
@@ -253,6 +256,22 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                 onChangeText={setPhone}
                 placeholder="e.g. +91 98765 43210"
                 keyboardType="phone-pad"
+                placeholderTextColor={colors.textSubtle}
+                style={[styles.input, { backgroundColor: colors.surfaceAlt, color: colors.text, borderColor: colors.borderLight }]}
+              />
+            </View>
+
+            {/* UPI ID (for One-Click Pay) */}
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, { color: colors.text }]}>
+                UPI ID (One-Click Pay) <Text style={[styles.optional, { color: colors.textMuted }]}>— optional</Text>
+              </Text>
+              <TextInput
+                value={upiId}
+                onChangeText={setUpiId}
+                placeholder="e.g. rahul@okaxis or 9876543210@ybl"
+                autoCapitalize="none"
+                autoCorrect={false}
                 placeholderTextColor={colors.textSubtle}
                 style={[styles.input, { backgroundColor: colors.surfaceAlt, color: colors.text, borderColor: colors.borderLight }]}
               />

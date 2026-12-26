@@ -5,6 +5,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency } from '../../utils/finance';
+import { AnimatedCounter, ShimmerGlow } from '../ui/Motion';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -103,16 +104,20 @@ export const BalanceSummaryCard: React.FC<BalanceSummaryCardProps> = ({
         ]}
       />
 
-      {/* Specular top glass rim */}
+      {/* Specular top glass rim + subtle metallic sweep */}
       <View style={styles.specularRim} pointerEvents="none" />
+      <ShimmerGlow />
 
       {/* Top Row: Net Balance & Status Pill */}
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.eyebrow}>TOTAL NET BALANCE</Text>
-          <Text style={styles.netAmount}>
-            {formatCurrency(netPaise, currency, { showSign: true })}
-          </Text>
+          <AnimatedCounter
+            value={netPaise}
+            formatter={(val) => formatCurrency(val, currency, { showSign: true })}
+            style={styles.netAmount}
+            numberOfLines={1}
+          />
         </View>
         <View
           style={[
@@ -175,7 +180,11 @@ export const BalanceSummaryCard: React.FC<BalanceSummaryCardProps> = ({
       {/* Footer: Total Group Spend */}
       <View style={styles.footerRow}>
         <Text style={styles.footerLabel}>{rangeLabel}</Text>
-        <Text style={styles.footerValue}>{formatCurrency(totalSpentPaise, currency)}</Text>
+        <AnimatedCounter
+          value={totalSpentPaise}
+          formatter={(val) => formatCurrency(val, currency)}
+          style={styles.footerValue}
+        />
       </View>
     </LinearGradient>
   );

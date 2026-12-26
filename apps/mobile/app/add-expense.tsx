@@ -17,6 +17,7 @@ import { Avatar } from '../src/components/ui/Avatar';
 import { Badge } from '../src/components/ui/Badge';
 import { Button } from '../src/components/ui/Button';
 import { Input } from '../src/components/ui/Input';
+import { useToast } from '../src/components/ui/Toast';
 import { useAuth } from '../src/context/AuthContext';
 import { api, GroupDocumentRow } from '../src/services/api';
 import { useTheme } from '../src/theme/ThemeContext';
@@ -42,6 +43,7 @@ export default function AddExpenseScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { colors, isDark } = useTheme();
+  const { showToast } = useToast();
   const { defaultGroupId, editExpenseId } = useLocalSearchParams<{
     defaultGroupId?: string;
     editExpenseId?: string;
@@ -339,8 +341,10 @@ export default function AddExpenseScreen() {
 
       if (isEditMode && editExpenseId) {
         await api.updateExpense(editExpenseId, payload);
+        showToast('Expense updated!', 'success');
       } else {
         await api.createExpense(payload);
+        showToast('Expense saved!', 'success');
       }
 
       router.back();
@@ -468,6 +472,46 @@ export default function AddExpenseScreen() {
             accessibilityLabel="Expense amount in Rupees"
           />
         </View>
+
+        {/* Quick Amount Preset Chips for Fast Entry */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginTop: -Spacing.xs, marginBottom: Spacing.md }}
+          contentContainerStyle={{ gap: Spacing.xs }}
+        >
+          {[100, 250, 500, 1000, 2000, 5000].map((preset) => {
+            const isActive = amountStr === String(preset) || amountStr === `${preset}.00`;
+            return (
+              <TouchableOpacity
+                key={preset}
+                activeOpacity={0.75}
+                onPress={() => {
+                  setAmountStr(String(preset));
+                  setError(null);
+                }}
+                style={{
+                  paddingHorizontal: 13,
+                  paddingVertical: 6,
+                  borderRadius: Radius.full,
+                  backgroundColor: isActive ? colors.primaryMuted : colors.surface,
+                  borderWidth: 1,
+                  borderColor: isActive ? colors.primary : colors.borderLight,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: Typography.caption.fontSize,
+                    fontWeight: '700',
+                    color: isActive ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  ₹{preset.toLocaleString('en-IN')}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         {/* Title / Description */}
         <Input

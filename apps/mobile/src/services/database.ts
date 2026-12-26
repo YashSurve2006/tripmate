@@ -914,6 +914,7 @@ class DatabaseService {
       nickname?: string;
       email?: string;
       phone?: string;
+      upiId?: string;
       role?: 'ADMIN' | 'MEMBER';
       avatarColor?: string;
     }
@@ -937,7 +938,7 @@ class DatabaseService {
         await this.db!.runAsync(
           `INSERT INTO users (id, email, name, avatar_url, upi_id, currency_pref, theme_pref, created_at)
            VALUES (?, ?, ?, ?, ?, 'INR', 'light', ?)`,
-          [userId, finalEmail, trimmedName, null, null, now]
+          [userId, finalEmail, trimmedName, null, input.upiId?.trim() || null, now]
         );
 
         await this.db!.runAsync(

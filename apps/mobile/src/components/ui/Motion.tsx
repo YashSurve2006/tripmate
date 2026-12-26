@@ -5,8 +5,12 @@ import {
   Platform,
   Pressable,
   StyleProp,
+  StyleSheet,
+  Text,
+  View,
   ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -206,5 +210,188 @@ export const PulseDot: React.FC<PulseDotProps> = ({ color, size = 7 }) => {
         transform: [{ scale }],
       }}
     />
+  );
+};
+
+interface AnimatedCounterProps {
+  value: number;
+  formatter: (val: number) => string;
+  duration?: number;
+  style?: StyleProp<any>;
+  numberOfLines?: number;
+}
+
+/**
+ * Smooth ease-out count-up number animation (like Revolut / Apple Cash balances).
+ */
+export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
+  value,
+  formatter,
+  duration = 550,
+  style,
+  numberOfLines,
+}) => {
+  const [display, setDisplay] = React.useState(value);
+  const prevValueRef = useRef(value);
+
+  useEffect(() => {
+    const from = prevValueRef.current;
+    const to = value;
+    prevValueRef.current = value;
+
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
+
+    const startTime = Date.now();
+    let rafId = 0;
+
+    const tick = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Cubic ease-out
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(from + (to - from) * eased);
+      setDisplay(current);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(to);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  return (
+    <Text style={style} numberOfLines={numberOfLines}>
+      {formatter(display)}
+    </Text>
+  );
+};
+
+interface ShimmerGlowProps {
+  intervalMs?: number;
+  durationMs?: number;
+}
+
+/**
+ * Subtle metallic diagonal sheen sweep over hero gradient cards.
+ */
+export const ShimmerGlow: React.FC<ShimmerGlowProps> = ({
+  intervalMs = 5200,
+  durationMs = 1100,
+}) => {
+  const translateX = useRef(new Animated.Value(-260)).current;
+
+  useEffect(() => {
+    let active = true;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const runSweep = () => {
+      if (!active) return;
+      translateX.setValue(-260);
+      Animated.timing(translateX, {
+        toValue: 520,
+        duration: durationMs,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start(() => {
+        if (active) {
+          timeoutId = setTimeout(runSweep, intervalMs);
+        }
+      });
+    };
+
+    timeoutId = setTimeout(runSweep, 900);
+    return () => {
+      active = false;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [translateX, intervalMs, durationMs]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        shimmerStyles.sweep,
+        { transform: [{ translateX }, { skewX: '-22deg' }] },
+      ]}
+    >
+      <LinearGradient
+        colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={shimmerStyles.gradient}
+      />
+    </Animated.View>
+  );
+};
+
+const shimmerStyles = StyleSheet.create({
+  sweep: {
+    position: 'absolute',
+    top: -40,
+    bottom: -40,
+    width: 140,
+  },
+  gradient: {
+    flex: 1,
+  },
+});
+
+interface AnimatedProgressBarProps {
+  percentage: number;
+  color: string;
+  trackColor: string;
+  height?: number;
+}
+
+/**
+ * Smoothly animated horizontal progress bar (works natively & on Web).
+ */
+export const AnimatedProgressBar: React.FC<AnimatedProgressBarProps> = ({
+  percentage,
+  color,
+  trackColor,
+  height = 6,
+}) => {
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const widthAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(widthAnim, {
+      toValue: clamped,
+      duration: 550,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [clamped, widthAnim]);
+
+  const widthInterpolate = widthAnim.interpolate({
+    inputRange: [0, 100],
+    outputRange: ['0%', '100%'],
+  });
+
+  return (
+    <View
+      style={{
+        height,
+        borderRadius: height / 2,
+        backgroundColor: trackColor,
+        overflow: 'hidden',
+      }}
+    >
+      <Animated.View
+        style={{
+          height: '100%',
+          width: widthInterpolate,
+          backgroundColor: color,
+          borderRadius: height / 2,
+        }}
+      />
+    </View>
   );
 };

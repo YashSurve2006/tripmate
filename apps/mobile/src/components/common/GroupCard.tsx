@@ -6,7 +6,7 @@ import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency } from '../../utils/finance';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
-import { ScalePressable } from '../ui/Motion';
+import { AnimatedProgressBar, ScalePressable } from '../ui/Motion';
 
 export interface GroupCardData {
   id: string;
@@ -122,21 +122,18 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
               {isBudgetExceeded ? 'Exceeded' : `${budgetPercent}% of budget`}
             </Text>
           </View>
-          <View style={[styles.progressBarTrack, { backgroundColor: colors.surfaceAlt }]}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${budgetPercent}%`,
-                  backgroundColor: isBudgetExceeded
-                    ? colors.negative
-                    : isBudgetWarning
-                    ? colors.warning
-                    : colors.primary,
-                },
-              ]}
-            />
-          </View>
+          <AnimatedProgressBar
+            percentage={budgetPercent}
+            height={6}
+            trackColor={colors.surfaceAlt}
+            color={
+              isBudgetExceeded
+                ? colors.negative
+                : isBudgetWarning
+                ? colors.warning
+                : colors.primary
+            }
+          />
         </View>
       )}
 
