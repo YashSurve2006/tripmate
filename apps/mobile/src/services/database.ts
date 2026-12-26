@@ -15,6 +15,7 @@ import {
 } from './export/types';
 
 const DB_NAME = 'tripmate.db';
+const CURRENT_DB_VERSION = 3;
 const WEB_STORAGE_PREFIX = '@tripmate:sqlite_fallback:';
 
 export interface UserRow {
@@ -258,19 +259,8 @@ class DatabaseService {
         CREATE INDEX IF NOT EXISTS idx_group_docs_expense ON group_documents(expense_id);
       `);
 
-      // Safe schema migrations for existing databases
-      try {
-        await this.db.execAsync('ALTER TABLE group_members ADD COLUMN nickname TEXT;');
-      } catch {}
-      try {
-        await this.db.execAsync('ALTER TABLE group_members ADD COLUMN phone TEXT;');
-      } catch {}
-      try {
-        await this.db.execAsync('ALTER TABLE group_members ADD COLUMN avatar_color TEXT;');
-      } catch {}
-      try {
-        await this.db.execAsync('ALTER TABLE group_members ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1;');
-      } catch {}
+      // Run safe, idempotent, non-destructive versioned migrations (PRAGMA user_version)
+      await this.runMigrations();
 
       await this.seedInitialDataIfEmpty();
       this.isInitialized = true;
@@ -278,6 +268,97 @@ class DatabaseService {
       console.error('Failed to initialize SQLite database:', error);
       await this.initWebFallback();
       this.isInitialized = true;
+    }
+  }
+
+  /**
+   * Safely adds a column only if it does not already exist in the target table.
+   * Never drops tables, never deletes or overwrites user data.
+   */
+  private async addColumnIfMissing(
+    table: string,
+    column: string,
+    definition: string
+  ): Promise<void> {
+    if (!this.db) return;
+    const cols = await this.db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+    if (!cols.some((c) => c.name === column)) {
+      await this.db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+    }
+  }
+
+  /**
+   * Versioned, non-destructive SQLite schema migration runner.
+   * Tracks applied versions in both `PRAGMA user_version` and `schema_migrations`.
+   */
+  private async runMigrations(): Promise<void> {
+    if (!this.db) return;
+
+    await this.db.execAsync(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        applied_at TEXT NOT NULL
+      );
+    `);
+
+    const versionRow = await this.db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+    let currentVersion = versionRow?.user_version ?? 0;
+
+    const recordMigration = async (version: number, name: string) => {
+      await this.db!.runAsync(
+        `INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`,
+        [version, name, new Date().toISOString()]
+      );
+      await this.db!.execAsync(`PRAGMA user_version = ${version};`);
+      currentVersion = version;
+    };
+
+    // v1: Legacy group_members metadata columns (safe additive check)
+    if (currentVersion < 1) {
+      await this.addColumnIfMissing('group_members', 'nickname', 'TEXT');
+      await this.addColumnIfMissing('group_members', 'phone', 'TEXT');
+      await this.addColumnIfMissing('group_members', 'avatar_color', 'TEXT');
+      await this.addColumnIfMissing('group_members', 'is_active', 'INTEGER NOT NULL DEFAULT 1');
+      await recordMigration(1, 'group_members_metadata_columns');
+    }
+
+    // v2: Performance indexes across all foreign-key and dashboard filter columns
+    if (currentVersion < 2) {
+      await this.db.execAsync(`
+        CREATE INDEX IF NOT EXISTS idx_group_members_group ON group_members(group_id);
+        CREATE INDEX IF NOT EXISTS idx_group_members_user ON group_members(user_id);
+        CREATE INDEX IF NOT EXISTS idx_expenses_group ON expenses(group_id);
+        CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date);
+        CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
+        CREATE INDEX IF NOT EXISTS idx_expense_payments_expense ON expense_payments(expense_id);
+        CREATE INDEX IF NOT EXISTS idx_expense_payments_user ON expense_payments(user_id);
+        CREATE INDEX IF NOT EXISTS idx_expense_splits_expense ON expense_splits(expense_id);
+        CREATE INDEX IF NOT EXISTS idx_expense_splits_user ON expense_splits(user_id);
+        CREATE INDEX IF NOT EXISTS idx_settlements_group ON settlements(group_id);
+        CREATE INDEX IF NOT EXISTS idx_settlements_payer ON settlements(payer_id);
+        CREATE INDEX IF NOT EXISTS idx_settlements_payee ON settlements(payee_id);
+        CREATE INDEX IF NOT EXISTS idx_settlements_status ON settlements(status);
+        CREATE INDEX IF NOT EXISTS idx_activities_group ON activities(group_id);
+        CREATE INDEX IF NOT EXISTS idx_activities_created ON activities(created_at);
+      `);
+      await recordMigration(2, 'performance_indexes');
+    }
+
+    // v3: Additive audit & UPI payment metadata columns (100% backward-compatible)
+    if (currentVersion < 3) {
+      await this.addColumnIfMissing('settlements', 'rejected_at', 'TEXT');
+      await this.addColumnIfMissing('settlements', 'payment_method', "TEXT DEFAULT 'MANUAL'");
+      await this.addColumnIfMissing('settlements', 'reference_id', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'updated_at', 'TEXT');
+      await this.addColumnIfMissing('groups', 'updated_at', 'TEXT');
+      await this.addColumnIfMissing('users', 'updated_at', 'TEXT');
+      await recordMigration(3, 'audit_timestamps_and_upi_settlement_fields');
+    }
+
+    // Ensure future schema changes bump CURRENT_DB_VERSION cleanly
+    if (currentVersion < CURRENT_DB_VERSION) {
+      await this.db.execAsync(`PRAGMA user_version = ${CURRENT_DB_VERSION};`);
     }
   }
 
@@ -1732,7 +1813,7 @@ class DatabaseService {
 
         await this.db!.runAsync(
           `UPDATE expenses
-           SET group_id = ?, title = ?, notes = ?, amount_paise = ?, currency = ?, category = ?, date = ?
+           SET group_id = ?, title = ?, notes = ?, amount_paise = ?, currency = ?, category = ?, date = ?, updated_at = ?
            WHERE id = ?`,
           [
             input.groupId,
@@ -1742,6 +1823,7 @@ class DatabaseService {
             input.currency,
             input.category,
             input.date,
+            now,
             id,
           ]
         );
@@ -2479,8 +2561,8 @@ class DatabaseService {
           throw new Error('This settlement has already been processed.');
         }
         await this.db!.runAsync(
-          "UPDATE settlements SET status = 'REJECTED' WHERE id = ? AND status = 'PENDING'",
-          [settlementId]
+          "UPDATE settlements SET status = 'REJECTED', rejected_at = ? WHERE id = ? AND status = 'PENDING'",
+          [rejectedAt, settlementId]
         );
       });
     } else {
@@ -2555,10 +2637,14 @@ class DatabaseService {
   async updateUserProfile(updates: Partial<UserRow>): Promise<void> {
     await this.init();
     if (this.db) {
-      const keys = Object.keys(updates);
+      const payload: Record<string, any> = {
+        ...updates,
+        updated_at: new Date().toISOString(),
+      };
+      const keys = Object.keys(payload);
       if (keys.length === 0) return;
       const setClause = keys.map((k) => `${k} = ?`).join(', ');
-      const values = [...Object.values(updates), CURRENT_USER.id];
+      const values = [...Object.values(payload), CURRENT_USER.id];
       await this.db.runAsync(`UPDATE users SET ${setClause} WHERE id = ?`, values);
     }
   }
@@ -2616,13 +2702,13 @@ class DatabaseService {
     }
 
     const tableColumns: Record<string, string[]> = {
-      users: ['id', 'email', 'name', 'avatar_url', 'upi_id', 'currency_pref', 'theme_pref', 'created_at'],
-      groups: ['id', 'name', 'description', 'type', 'currency', 'budget_paise', 'start_date', 'end_date', 'invite_code', 'created_by_id', 'created_at'],
+      users: ['id', 'email', 'name', 'avatar_url', 'upi_id', 'currency_pref', 'theme_pref', 'created_at', 'updated_at'],
+      groups: ['id', 'name', 'description', 'type', 'currency', 'budget_paise', 'start_date', 'end_date', 'invite_code', 'created_by_id', 'created_at', 'updated_at'],
       group_members: ['id', 'group_id', 'user_id', 'role', 'joined_at', 'nickname', 'phone', 'avatar_color', 'is_active'],
-      expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'created_by_id', 'created_at'],
+      expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'created_by_id', 'created_at', 'updated_at'],
       expense_payments: ['id', 'expense_id', 'user_id', 'amount_paise'],
-      expense_splits: ['id', 'expense_id', 'user_id', 'amount_paise', 'split_type'],
-      settlements: ['id', 'group_id', 'payer_id', 'payee_id', 'amount_paise', 'currency', 'status', 'notes', 'confirmed_at', 'created_at'],
+      expense_splits: ['id', 'expense_id', 'user_id', 'amount_paise', 'split_type', 'percentage'],
+      settlements: ['id', 'group_id', 'payer_id', 'payee_id', 'amount_paise', 'currency', 'status', 'notes', 'confirmed_at', 'rejected_at', 'payment_method', 'reference_id', 'created_at'],
       activities: ['id', 'group_id', 'user_id', 'action', 'message', 'created_at'],
       group_documents: ['id', 'group_id', 'expense_id', 'title', 'original_filename', 'storage_path', 'mime_type', 'file_size_bytes', 'category', 'notes', 'uploaded_at', 'updated_at'],
     };
