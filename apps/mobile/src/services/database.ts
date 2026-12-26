@@ -1007,6 +1007,7 @@ class DatabaseService {
       nickname?: string;
       email?: string;
       phone?: string;
+      upiId?: string | null;
       role?: 'ADMIN' | 'MEMBER';
       avatarColor?: string;
     }
@@ -1017,6 +1018,12 @@ class DatabaseService {
       await this.db.withTransactionAsync(async () => {
         if (updates.name !== undefined) {
           await this.db!.runAsync('UPDATE users SET name = ? WHERE id = ?', [updates.name.trim(), userId]);
+        }
+        if (updates.upiId !== undefined) {
+          await this.db!.runAsync('UPDATE users SET upi_id = ? WHERE id = ?', [
+            updates.upiId ? updates.upiId.trim() : null,
+            userId,
+          ]);
         }
         if (updates.email !== undefined && updates.email.trim()) {
           try {

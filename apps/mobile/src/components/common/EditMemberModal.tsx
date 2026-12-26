@@ -59,6 +59,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({
   const [nickname, setNickname] = useState(member?.nickname || '');
   const [email, setEmail] = useState(member?.email || '');
   const [phone, setPhone] = useState(member?.phone || '');
+  const [upiId, setUpiId] = useState((member as any)?.upiId || '');
   const [role, setRole] = useState<'MEMBER' | 'ADMIN'>(member?.role === 'ADMIN' ? 'ADMIN' : 'MEMBER');
   const [selectedColor, setSelectedColor] = useState(member?.avatarColor || AVATAR_COLORS[0]);
   const [saving, setSaving] = useState(false);
@@ -74,6 +75,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({
       setNickname(member.nickname || '');
       setEmail(member.email || '');
       setPhone(member.phone || '');
+      setUpiId((member as any).upiId || '');
       setRole(member.role === 'ADMIN' ? 'ADMIN' : 'MEMBER');
       if (member.avatarColor) {
         setSelectedColor(member.avatarColor);
@@ -165,6 +167,7 @@ Thank you!`;
         nickname: nickname.trim() || null,
         email: email.trim() || null,
         phone: phone.trim() || null,
+        upiId: upiId.trim() || null,
         role,
         avatarColor: selectedColor,
       });
@@ -580,6 +583,23 @@ Thank you!`;
                 placeholder="name@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
+                placeholderTextColor={colors.textSubtle}
+                style={[styles.input, { backgroundColor: colors.surfaceAlt, color: colors.text, borderColor: colors.borderLight }]}
+              />
+            </View>
+
+            {/* UPI ID for One-Click Pay */}
+            <View style={styles.inputGroup}>
+              <View style={styles.labelRow}>
+                <MaterialCommunityIcons name="bank-transfer" size={16} color={colors.positive} />
+                <Text style={[styles.label, { color: colors.text }]}>UPI ID (One-Click Pay)</Text>
+              </View>
+              <TextInput
+                value={upiId}
+                onChangeText={setUpiId}
+                placeholder="e.g. friend@okaxis or 9876543210@ybl"
+                autoCapitalize="none"
+                autoCorrect={false}
                 placeholderTextColor={colors.textSubtle}
                 style={[styles.input, { backgroundColor: colors.surfaceAlt, color: colors.text, borderColor: colors.borderLight }]}
               />

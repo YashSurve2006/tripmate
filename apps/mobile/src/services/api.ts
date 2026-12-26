@@ -172,6 +172,7 @@ export class OfflineFirstRepository {
       nickname?: string;
       email?: string;
       phone?: string;
+      upiId?: string | null;
       role?: 'ADMIN' | 'MEMBER';
       avatarColor?: string;
     }

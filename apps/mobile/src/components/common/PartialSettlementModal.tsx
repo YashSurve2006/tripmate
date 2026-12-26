@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -17,6 +15,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency, parseAmountToPaise } from '../../utils/finance';
+import { isValidUpiId, launchUpiPayment, UPI_APPS, UpiAppId } from '../../utils/upi';
 
 export type SettlementMode = 'INSTANT' | 'REQUEST_CONFIRMATION';
 
@@ -46,6 +45,7 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
   const { colors } = useTheme();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [upiInput, setUpiInput] = useState('');
   const [mode, setMode] = useState<SettlementMode>('REQUEST_CONFIRMATION');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -54,11 +54,12 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
     if (visible) {
       setAmount((maxAmountPaise / 100).toFixed(2));
       setNote('');
+      setUpiInput(payeeUpiId || '');
       setMode('REQUEST_CONFIRMATION');
       setError('');
       setSubmitting(false);
     }
-  }, [visible, maxAmountPaise]);
+  }, [visible, maxAmountPaise, payeeUpiId]);
 
   const amountPaise = useMemo(() => {
     try {
@@ -77,35 +78,32 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
     setError('');
   };
 
-  const handlePayViaUpi = async () => {
+  const handlePayViaUpi = async (appId: UpiAppId = 'GENERIC') => {
     if (!valid) {
       setError('Enter a valid amount before opening your UPI app.');
       return;
     }
-    const cleanUpi = payeeUpiId?.trim();
+    const cleanUpi = upiInput.trim();
     if (!cleanUpi) {
-      Alert.alert(
-        'No UPI ID Saved',
-        `Add ${payeeName}'s UPI ID in their profile/member details to launch GPay, PhonePe, or Paytm directly.`
-      );
+      setError(`Enter ${payeeName}'s UPI ID below to launch GPay, PhonePe, Paytm, or BHIM.`);
       return;
     }
-    const amountDecimal = (amountPaise / 100).toFixed(2);
-    const txnNote = (note.trim() || `TripMate settlement${groupName ? ` - ${groupName}` : ''}`).slice(0, 80);
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amountDecimal)}&cu=${encodeURIComponent(currency || 'INR')}&tn=${encodeURIComponent(txnNote)}`;
-    try {
-      const supported = await Linking.canOpenURL(upiUrl);
-      if (supported) {
-        await Linking.openURL(upiUrl);
-      } else {
-        Alert.alert(
-          'UPI App Not Found',
-          'No UPI payment app (GPay, PhonePe, Paytm, BHIM) could be opened on this device.'
-        );
-      }
-    } catch {
-      Alert.alert('Unable to Open UPI', 'Please complete the payment manually in your UPI app.');
+    if (!isValidUpiId(cleanUpi)) {
+      setError('Enter a valid UPI ID (e.g. name@okaxis or 9876543210@ybl).');
+      return;
     }
+    setError('');
+    const txnNote = note.trim() || `TripMate settlement${groupName ? ` - ${groupName}` : ''}`;
+    await launchUpiPayment(
+      {
+        payeeUpiId: cleanUpi,
+        payeeName,
+        amountPaise,
+        currency,
+        note: txnNote,
+      },
+      appId
+    );
   };
 
   const submit = async () => {
@@ -238,34 +236,73 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
             {!!error && <Text style={[styles.error, { color: colors.negative }]}>{error}</Text>}
 
             {currency === 'INR' && (
-              <Pressable
-                onPress={handlePayViaUpi}
-                disabled={submitting}
+              <View
                 style={[
-                  styles.upiBtn,
+                  styles.upiCard,
                   {
-                    borderColor: payeeUpiId ? colors.positive : colors.border,
-                    backgroundColor: payeeUpiId ? colors.positiveMuted : colors.surfaceAlt,
-                    opacity: submitting ? 0.6 : 1,
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: colors.borderLight,
                   },
                 ]}
               >
-                <MaterialCommunityIcons
-                  name="bank-transfer"
-                  size={20}
-                  color={payeeUpiId ? colors.positiveText : colors.textMuted}
-                />
-                <Text
+                <View style={styles.upiHeaderRow}>
+                  <MaterialCommunityIcons name="bank-transfer" size={18} color={colors.positive} />
+                  <Text style={[styles.label, { color: colors.text, flex: 1 }]}>
+                    ONE-CLICK UPI PAY
+                  </Text>
+                  <Text style={[styles.upiHint, { color: colors.textMuted }]}>
+                    Redirects to app
+                  </Text>
+                </View>
+
+                <TextInput
+                  value={upiInput}
+                  onChangeText={(val) => {
+                    setUpiInput(val);
+                    setError('');
+                  }}
+                  placeholder={`Enter ${payeeName}'s UPI ID (e.g. name@okaxis)`}
+                  placeholderTextColor={colors.textTertiary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
                   style={[
-                    styles.upiBtnText,
-                    { color: payeeUpiId ? colors.positiveText : colors.textMuted },
+                    styles.upiInput,
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.background,
+                      borderColor:
+                        upiInput.trim().length > 0
+                          ? isValidUpiId(upiInput)
+                            ? colors.positive
+                            : colors.warning
+                          : colors.border,
+                    },
                   ]}
-                >
-                  {payeeUpiId
-                    ? `Pay ${formatCurrency(Math.max(0, amountPaise), currency)} via UPI`
-                    : `Pay via UPI (Add ${payeeName}'s UPI ID)`}
-                </Text>
-              </Pressable>
+                />
+
+                <View style={styles.upiAppsRow}>
+                  {UPI_APPS.map((app) => (
+                    <Pressable
+                      key={app.id}
+                      disabled={submitting}
+                      onPress={() => handlePayViaUpi(app.id)}
+                      style={[
+                        styles.upiAppPill,
+                        {
+                          backgroundColor: colors.surface,
+                          borderColor: app.color + '55',
+                          opacity: submitting ? 0.6 : 1,
+                        },
+                      ]}
+                    >
+                      <View style={[styles.upiAppDot, { backgroundColor: app.color }]} />
+                      <Text style={[styles.upiAppText, { color: colors.text }]}>
+                        {app.shortLabel}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
             )}
 
             <Pressable
@@ -322,18 +359,52 @@ const styles = StyleSheet.create({
   radioDot: { width: 9, height: 9, borderRadius: 5 },
   noteInput: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, marginTop: Spacing.xs, fontSize: Typography.body.fontSize },
   error: { fontSize: Typography.caption.fontSize, marginTop: Spacing.sm },
-  upiBtn: {
-    minHeight: 46,
+  upiCard: {
     borderRadius: Radius.lg,
     borderWidth: 1,
+    padding: Spacing.md,
+    marginTop: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  upiHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    marginTop: Spacing.lg,
   },
-  upiBtnText: { fontSize: Typography.body.fontSize, fontWeight: '700' },
+  upiHint: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  upiInput: {
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    fontSize: Typography.body.fontSize,
+  },
+  upiAppsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  upiAppPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  upiAppDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  upiAppText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   submit: { minHeight: 50, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, marginTop: Spacing.sm },
   submitText: { color: '#FFFFFF', fontSize: Typography.body.fontSize, fontWeight: '800' },
   cancel: { alignItems: 'center', paddingVertical: Spacing.md },

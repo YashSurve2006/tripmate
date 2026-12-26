@@ -202,6 +202,44 @@ export default function HomeScreen() {
           </ScalePressable>
         </FadeSlideIn>
 
+        {/* Quick Settle Card (One-Tap Jump to Unsettled Groups) */}
+        {(() => {
+          const owingGroups = groups.filter((g) => (g.myNetBalancePaise || 0) < 0);
+          if (owingGroups.length === 0) return null;
+          const topOwing = owingGroups.sort((a, b) => a.myNetBalancePaise - b.myNetBalancePaise)[0];
+          return (
+            <FadeSlideIn delay={150}>
+              <ScalePressable
+                scaleTo={0.98}
+                onPress={() => router.push(`/groups/${topOwing.id}` as any)}
+                style={[
+                  styles.quickSettleCard,
+                  {
+                    backgroundColor: isDark ? 'rgba(26, 59, 54, 0.55)' : '#ECFDF5',
+                    borderColor: isDark ? 'rgba(52, 211, 153, 0.35)' : '#A7F3D0',
+                  },
+                ]}
+              >
+                <View style={[styles.quickSettleIcon, { backgroundColor: colors.positiveMuted }]}>
+                  <MaterialCommunityIcons name="bank-transfer" size={20} color={colors.positive} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.quickSettleTitle, { color: colors.text }]}>
+                    Quick Settle via UPI
+                  </Text>
+                  <Text style={[styles.quickSettleSub, { color: colors.textSecondary }]} numberOfLines={1}>
+                    You owe {formatCurrency(Math.abs(topOwing.myNetBalancePaise), topOwing.currency)} in {topOwing.name}
+                  </Text>
+                </View>
+                <View style={[styles.quickSettleCta, { backgroundColor: colors.positive }]}>
+                  <Text style={styles.quickSettleCtaText}>Pay</Text>
+                  <Feather name="arrow-up-right" size={13} color="#FFFFFF" />
+                </View>
+              </ScalePressable>
+            </FadeSlideIn>
+          );
+        })()}
+
         {/* Budget Warnings Alert */}
         {dashboardStats?.budgetWarnings && dashboardStats.budgetWarnings.length > 0 && (
           <View style={styles.budgetWarningSection}>
@@ -487,6 +525,44 @@ const styles = StyleSheet.create({
     ...Typography.bodyBold,
     fontSize: 14,
     color: '#FFFFFF',
+  },
+  quickSettleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+    ...Shadows.sm,
+  },
+  quickSettleIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickSettleTitle: {
+    ...Typography.bodyBold,
+    fontSize: 14,
+  },
+  quickSettleSub: {
+    ...Typography.caption,
+    marginTop: 1,
+  },
+  quickSettleCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radius.full,
+  },
+  quickSettleCtaText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
   },
   budgetWarningSection: {
     marginBottom: Spacing.md,
