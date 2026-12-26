@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { BalanceSummaryCard } from '../../src/components/common/BalanceSummaryCard';
 import { ExpenseItem, ExpenseItemData } from '../../src/components/common/ExpenseItem';
@@ -16,6 +17,7 @@ import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Loading } from '../../src/components/ui/Loading';
+import { FadeSlideIn, PulseDot, ScalePressable } from '../../src/components/ui/Motion';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../src/services/api';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -51,9 +53,11 @@ export default function HomeScreen() {
     }
   }, [dateRange]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -99,9 +103,9 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.headerRight}>
-          <View style={[styles.connectionChip, { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' }]}>
-            <View style={[styles.dot, { backgroundColor: colors.positive }]} />
-            <Text style={[styles.chipText, { color: colors.positive }]}>SQLite Ready</Text>
+          <View style={[styles.connectionChip, { backgroundColor: colors.positiveMuted }]}>
+            <PulseDot color={colors.positive} size={7} />
+            <Text style={[styles.chipText, { color: colors.positiveText }]}>SQLite Ready</Text>
           </View>
 
           <TouchableOpacity onPress={() => router.push('/(tabs)/profile')} style={styles.avatarButton}>
@@ -147,38 +151,56 @@ export default function HomeScreen() {
         </View>
 
         {/* Dynamic Balance Summary Card */}
-        <BalanceSummaryCard
-          totalSpentPaise={dashboardStats?.totalSpentPaise || 0}
-          youAreOwedPaise={dashboardStats?.amountOwedPaise || 0}
-          youOwePaise={dashboardStats?.amountOwesPaise || 0}
-          currency="INR"
-          rangeLabel={`Total spent (${rangeLabels[dateRange].toLowerCase()})`}
-        />
+        <FadeSlideIn delay={40}>
+          <BalanceSummaryCard
+            totalSpentPaise={dashboardStats?.totalSpentPaise || 0}
+            youAreOwedPaise={dashboardStats?.amountOwedPaise || 0}
+            youOwePaise={dashboardStats?.amountOwesPaise || 0}
+            currency={user?.currencyPref || 'INR'}
+            rangeLabel={`Total spent (${rangeLabels[dateRange].toLowerCase()})`}
+          />
+        </FadeSlideIn>
 
         {/* Quick Actions Shortcuts */}
-        <View style={styles.quickActionsRow}>
-          <TouchableOpacity
-            activeOpacity={0.8}
+        <FadeSlideIn delay={110} style={styles.quickActionsRow}>
+          <ScalePressable
+            scaleTo={0.96}
+            containerStyle={styles.quickActionSlot}
             onPress={() => router.push('/add-expense')}
-            style={[styles.quickActionBtn, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+            accessibilityLabel="Add expense"
           >
-            <View style={styles.quickActionIconWhite}>
-              <Feather name="plus" size={18} color={colors.primary} />
-            </View>
-            <Text style={styles.quickActionTextWhite}>Add Expense</Text>
-          </TouchableOpacity>
+            <LinearGradient
+              colors={colors.primaryGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.quickActionBtnPrimary}
+            >
+              <View style={styles.quickActionIconWhite}>
+                <Feather name="plus" size={18} color={colors.primaryDark} />
+              </View>
+              <Text style={styles.quickActionTextWhite}>Add Expense</Text>
+            </LinearGradient>
+          </ScalePressable>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
+          <ScalePressable
+            scaleTo={0.96}
+            containerStyle={styles.quickActionSlot}
             onPress={() => router.push('/groups/new')}
-            style={[styles.quickActionBtn, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}
+            accessibilityLabel="New group"
+            style={[
+              styles.quickActionBtnSecondary,
+              {
+                backgroundColor: isDark ? 'rgba(34, 46, 66, 0.78)' : colors.surface,
+                borderColor: isDark ? 'rgba(148, 179, 222, 0.22)' : colors.borderLight,
+              },
+            ]}
           >
             <View style={[styles.quickActionIcon, { backgroundColor: colors.primaryMuted }]}>
-              <Feather name="users" size={18} color={colors.primary} />
+              <Feather name="users" size={17} color={colors.primary} />
             </View>
             <Text style={[styles.quickActionText, { color: colors.text }]}>New Group</Text>
-          </TouchableOpacity>
-        </View>
+          </ScalePressable>
+        </FadeSlideIn>
 
         {/* Budget Warnings Alert */}
         {dashboardStats?.budgetWarnings && dashboardStats.budgetWarnings.length > 0 && (
@@ -191,21 +213,21 @@ export default function HomeScreen() {
                 style={[
                   styles.warningCard,
                   {
-                    backgroundColor: w.isExceeded ? '#FEF2F2' : '#FFFBEB',
-                    borderColor: w.isExceeded ? '#FCA5A5' : '#FDE68A',
+                    backgroundColor: w.isExceeded ? colors.negativeMuted : colors.warningMuted,
+                    borderColor: w.isExceeded ? colors.negative : colors.warning,
                   },
                 ]}
               >
                 <Feather
                   name={w.isExceeded ? 'alert-octagon' : 'alert-triangle'}
                   size={20}
-                  color={w.isExceeded ? '#DC2626' : '#D97706'}
+                  color={w.isExceeded ? colors.negative : colors.warning}
                 />
                 <View style={{ flex: 1, marginLeft: Spacing.sm }}>
                   <Text
                     style={[
                       styles.warningTitle,
-                      { color: w.isExceeded ? '#991B1B' : '#92400E' },
+                      { color: w.isExceeded ? colors.negativeText : colors.warningText },
                     ]}
                   >
                     {w.isExceeded ? 'Budget Exceeded!' : 'Budget Alert'}
@@ -213,13 +235,13 @@ export default function HomeScreen() {
                   <Text
                     style={[
                       styles.warningSub,
-                      { color: w.isExceeded ? '#B91C1C' : '#B45309' },
+                      { color: w.isExceeded ? colors.negativeText : colors.warningText },
                     ]}
                   >
                     {w.groupName} has used {w.percentage}% of its target budget.
                   </Text>
                 </View>
-                <Feather name="chevron-right" size={16} color={w.isExceeded ? '#DC2626' : '#D97706'} />
+                <Feather name="chevron-right" size={16} color={w.isExceeded ? colors.negative : colors.warning} />
               </TouchableOpacity>
             ))}
           </View>
@@ -392,7 +414,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: Spacing.lg,
-    paddingBottom: 100,
+    paddingBottom: 120,
   },
   rangeSelectorRow: {
     flexDirection: 'row',
@@ -401,55 +423,70 @@ const styles = StyleSheet.create({
   },
   rangeChip: {
     flex: 1,
-    paddingVertical: 6,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   rangeChipText: {
-    ...Typography.tiny,
+    fontSize: 11,
     fontWeight: '700',
   },
   quickActionsRow: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: Spacing.sm + 2,
     marginBottom: Spacing.md,
   },
-  quickActionBtn: {
+  quickActionSlot: {
     flex: 1,
-    borderRadius: Radius.md,
-    paddingVertical: Spacing.sm + 4,
+  },
+  quickActionBtnPrimary: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
+    minHeight: 54,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    ...Shadows.md,
+  },
+  quickActionBtnSecondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: 54,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     ...Shadows.sm,
   },
   quickActionIcon: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
   },
   quickActionIconWhite: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: Radius.full,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
   },
   quickActionText: {
-    ...Typography.tiny,
-    fontWeight: '700',
+    ...Typography.bodyBold,
+    fontSize: 14,
   },
   quickActionTextWhite: {
-    ...Typography.tiny,
+    ...Typography.bodyBold,
+    fontSize: 14,
     color: '#FFFFFF',
-    fontWeight: '700',
   },
   budgetWarningSection: {
     marginBottom: Spacing.md,

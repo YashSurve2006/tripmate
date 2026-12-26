@@ -25,6 +25,7 @@ interface AddDocumentModalProps {
   visible: boolean;
   groupId: string;
   groupExpenses?: Array<{ id: string; title: string; amountPaise: number }>;
+  defaultExpenseId?: string | null;
   onClose: () => void;
   onSave: (docData: {
     groupId: string;
@@ -43,6 +44,7 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
   visible,
   groupId,
   groupExpenses = [],
+  defaultExpenseId = null,
   onClose,
   onSave,
 }) => {
@@ -54,8 +56,14 @@ export const AddDocumentModal: React.FC<AddDocumentModalProps> = ({
   const [category, setCategory] = useState<
     'FOOD' | 'HOTEL' | 'TRANSPORT' | 'TICKETS' | 'SHOPPING' | 'UTILITIES' | 'OTHER'
   >('OTHER');
-  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
+  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(defaultExpenseId);
   const [saving, setSaving] = useState(false);
+
+  React.useEffect(() => {
+    if (visible) {
+      setSelectedExpenseId(defaultExpenseId);
+    }
+  }, [visible, defaultExpenseId]);
 
   const handlePickGallery = async () => {
     const file = await pickImageFromGallery();

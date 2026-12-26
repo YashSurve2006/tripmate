@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -11,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency, parseAmountToPaise } from '../../utils/finance';
@@ -22,6 +24,8 @@ interface PartialSettlementModalProps {
   visible: boolean;
   payerName: string;
   payeeName: string;
+  payeeUpiId?: string | null;
+  groupName?: string;
   maxAmountPaise: number;
   currency: string;
   onClose: () => void;
@@ -32,6 +36,8 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
   visible,
   payerName,
   payeeName,
+  payeeUpiId,
+  groupName,
   maxAmountPaise,
   currency,
   onClose,
@@ -69,6 +75,37 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
     const value = Math.floor((maxAmountPaise * ratio) / 100);
     setAmount((value / 100).toFixed(2));
     setError('');
+  };
+
+  const handlePayViaUpi = async () => {
+    if (!valid) {
+      setError('Enter a valid amount before opening your UPI app.');
+      return;
+    }
+    const cleanUpi = payeeUpiId?.trim();
+    if (!cleanUpi) {
+      Alert.alert(
+        'No UPI ID Saved',
+        `Add ${payeeName}'s UPI ID in their profile/member details to launch GPay, PhonePe, or Paytm directly.`
+      );
+      return;
+    }
+    const amountDecimal = (amountPaise / 100).toFixed(2);
+    const txnNote = (note.trim() || `TripMate settlement${groupName ? ` - ${groupName}` : ''}`).slice(0, 80);
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(payeeName)}&am=${encodeURIComponent(amountDecimal)}&cu=${encodeURIComponent(currency || 'INR')}&tn=${encodeURIComponent(txnNote)}`;
+    try {
+      const supported = await Linking.canOpenURL(upiUrl);
+      if (supported) {
+        await Linking.openURL(upiUrl);
+      } else {
+        Alert.alert(
+          'UPI App Not Found',
+          'No UPI payment app (GPay, PhonePe, Paytm, BHIM) could be opened on this device.'
+        );
+      }
+    } catch {
+      Alert.alert('Unable to Open UPI', 'Please complete the payment manually in your UPI app.');
+    }
   };
 
   const submit = async () => {
@@ -200,6 +237,37 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
 
             {!!error && <Text style={[styles.error, { color: colors.negative }]}>{error}</Text>}
 
+            {currency === 'INR' && (
+              <Pressable
+                onPress={handlePayViaUpi}
+                disabled={submitting}
+                style={[
+                  styles.upiBtn,
+                  {
+                    borderColor: payeeUpiId ? colors.positive : colors.border,
+                    backgroundColor: payeeUpiId ? colors.positiveMuted : colors.surfaceAlt,
+                    opacity: submitting ? 0.6 : 1,
+                  },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="bank-transfer"
+                  size={20}
+                  color={payeeUpiId ? colors.positiveText : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.upiBtnText,
+                    { color: payeeUpiId ? colors.positiveText : colors.textMuted },
+                  ]}
+                >
+                  {payeeUpiId
+                    ? `Pay ${formatCurrency(Math.max(0, amountPaise), currency)} via UPI`
+                    : `Pay via UPI (Add ${payeeName}'s UPI ID)`}
+                </Text>
+              </Pressable>
+            )}
+
             <Pressable
               disabled={!valid || submitting}
               onPress={submit}
@@ -254,7 +322,19 @@ const styles = StyleSheet.create({
   radioDot: { width: 9, height: 9, borderRadius: 5 },
   noteInput: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, marginTop: Spacing.xs, fontSize: Typography.body.fontSize },
   error: { fontSize: Typography.caption.fontSize, marginTop: Spacing.sm },
-  submit: { minHeight: 50, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, marginTop: Spacing.lg },
+  upiBtn: {
+    minHeight: 46,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    marginTop: Spacing.lg,
+  },
+  upiBtnText: { fontSize: Typography.body.fontSize, fontWeight: '700' },
+  submit: { minHeight: 50, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.md, marginTop: Spacing.sm },
   submitText: { color: '#FFFFFF', fontSize: Typography.body.fontSize, fontWeight: '800' },
   cancel: { alignItems: 'center', paddingVertical: Spacing.md },
   cancelText: { fontSize: Typography.body.fontSize, fontWeight: '600' },

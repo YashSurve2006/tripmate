@@ -1,13 +1,23 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Tabs, useRouter } from 'expo-router';
 import { Feather, Ionicons } from '@expo/vector-icons';
+import { ScalePressable } from '../../src/components/ui/Motion';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { Radius, Shadows, Typography } from '../../src/theme/tokens';
 
 export default function TabLayout() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
+
+  const webBlur =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(22px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+        } as any)
+      : {};
 
   return (
     <Tabs
@@ -18,9 +28,17 @@ export default function TabLayout() {
         tabBarStyle: [
           styles.tabBar,
           {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.borderLight,
+            backgroundColor: isDark
+              ? 'rgba(34, 46, 66, 0.86)'
+              : 'rgba(255, 255, 255, 0.88)',
+            borderColor: isDark
+              ? 'rgba(148, 179, 222, 0.22)'
+              : 'rgba(15, 23, 42, 0.08)',
+            borderTopColor: isDark
+              ? 'rgba(255, 255, 255, 0.22)'
+              : 'rgba(255, 255, 255, 0.95)',
           },
+          webBlur,
         ],
         tabBarLabelStyle: styles.tabBarLabel,
       }}
@@ -61,23 +79,26 @@ export default function TabLayout() {
         options={{
           title: '',
           tabBarButton: () => (
-            <TouchableOpacity
-              activeOpacity={0.88}
+            <ScalePressable
+              scaleTo={0.9}
               onPress={() => router.push('/add-expense')}
               style={styles.centerButtonWrapper}
+              accessibilityLabel="Add expense"
             >
-              <View
+              <LinearGradient
+                colors={colors.primaryGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
                 style={[
                   styles.centerButton,
                   {
-                    backgroundColor: colors.primary,
                     borderColor: isDark ? colors.surface : '#FFFFFF',
                   },
                 ]}
               >
                 <Feather name="plus" size={26} color="#FFFFFF" />
-              </View>
-            </TouchableOpacity>
+              </LinearGradient>
+            </ScalePressable>
           ),
         }}
       />
@@ -117,11 +138,17 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    borderTopWidth: 1,
-    height: 64,
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 12,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderTopWidth: 1.25,
+    height: 66,
     paddingBottom: 8,
     paddingTop: 8,
-    ...Shadows.md,
+    ...Shadows.lg,
   },
   tabBarLabel: {
     ...Typography.tiny,

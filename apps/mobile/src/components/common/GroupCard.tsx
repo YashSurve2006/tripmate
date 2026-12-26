@@ -6,6 +6,7 @@ import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency } from '../../utils/finance';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
+import { ScalePressable } from '../ui/Motion';
 
 export interface GroupCardData {
   id: string;
@@ -39,24 +40,25 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
   const isBudgetWarning = budgetPercent >= 80;
   const isBudgetExceeded = budgetPercent >= 100;
 
-  const getGroupIcon = (): keyof typeof Ionicons.glyphMap => {
+  const getGroupTheme = (): { icon: keyof typeof Ionicons.glyphMap; color: string; bg: string } => {
     switch (group.type) {
       case 'TRIP':
-        return 'airplane-outline';
+        return { icon: 'airplane', color: '#7C3AED', bg: isDark ? 'rgba(124, 58, 237, 0.2)' : '#EDE9FE' };
       case 'ROOMMATES':
-        return 'home-outline';
+        return { icon: 'home', color: '#0D9488', bg: isDark ? 'rgba(13, 148, 136, 0.2)' : '#CCFBF1' };
       case 'OUTING':
-        return 'restaurant-outline';
+        return { icon: 'restaurant', color: '#EA580C', bg: isDark ? 'rgba(234, 88, 12, 0.2)' : '#FFEDD5' };
       case 'EVENT':
-        return 'calendar-outline';
+        return { icon: 'calendar', color: '#2563EB', bg: isDark ? 'rgba(37, 99, 235, 0.2)' : '#DBEAFE' };
       default:
-        return 'people-outline';
+        return { icon: 'people', color: '#64748B', bg: isDark ? 'rgba(100, 116, 139, 0.22)' : '#F1F5F9' };
     }
   };
+  const groupTheme = getGroupTheme();
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.88}
+    <ScalePressable
+      scaleTo={0.97}
       onPress={onPress}
       style={[
         styles.container,
@@ -69,8 +71,8 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
       {/* Header: Title and Type Badge */}
       <View style={styles.headerRow}>
         <View style={styles.titleWithIcon}>
-          <View style={[styles.typeIconContainer, { backgroundColor: colors.primaryMuted }]}>
-            <Ionicons name={getGroupIcon()} size={18} color={colors.primary} />
+          <View style={[styles.typeIconContainer, { backgroundColor: groupTheme.bg }]}>
+            <Ionicons name={groupTheme.icon} size={19} color={groupTheme.color} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.groupName, { color: colors.text }]} numberOfLines={1}>
@@ -192,7 +194,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
           </Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </ScalePressable>
   );
 };
 

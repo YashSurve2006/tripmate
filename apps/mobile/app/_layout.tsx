@@ -36,19 +36,24 @@ function AppNavigation() {
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: 'ios_from_right',
+          gestureEnabled: true,
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="auth/login" options={{ headerShown: false }} />
         <Stack.Screen name="auth/register" options={{ headerShown: false }} />
         <Stack.Screen name="groups/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="groups/new" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="groups/new"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerShown: false }}
+        />
         <Stack.Screen name="expenses/[id]" options={{ headerShown: false }} />
         <Stack.Screen
           name="add-expense"
-          options={{ presentation: 'modal', headerShown: false }}
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', headerShown: false }}
         />
       </Stack>
     </>

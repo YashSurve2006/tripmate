@@ -35,46 +35,18 @@ import {
 } from '../src/utils/finance';
 
 
-const CATEGORIES = [
-  { key: 'FOOD_AND_DRINK', label: 'Food', icon: 'silverware-fork-knife', color: '#EA580C' },
-  { key: 'TRANSPORT', label: 'Transport', icon: 'car-multiple', color: '#2563EB' },
-  { key: 'ACCOMMODATION', label: 'Stay', icon: 'bed', color: '#7C3AED' },
-  { key: 'ENTERTAINMENT', label: 'Fun', icon: 'movie-open', color: '#DB2777' },
-  { key: 'SHOPPING', label: 'Shopping', icon: 'shopping', color: '#059669' },
-  { key: 'GROCERIES', label: 'Groceries', icon: 'cart-outline', color: '#16A34A' },
-  { key: 'FLIGHTS', label: 'Flights', icon: 'airplane', color: '#0284C7' },
-  { key: 'UTILITIES', label: 'Bills', icon: 'lightning-bolt', color: '#D97706' },
-  { key: 'OTHER', label: 'Other', icon: 'tag-outline', color: '#64748B' },
-] as const;
-
-function mapExpenseCategoryToDocCategory(
-  cat: string
-): 'FOOD' | 'HOTEL' | 'TRANSPORT' | 'TICKETS' | 'SHOPPING' | 'UTILITIES' | 'OTHER' {
-  switch (cat) {
-    case 'FOOD_AND_DRINK':
-    case 'GROCERIES':
-      return 'FOOD';
-    case 'ACCOMMODATION':
-      return 'HOTEL';
-    case 'TRANSPORT':
-    case 'FLIGHTS':
-      return 'TRANSPORT';
-    case 'ENTERTAINMENT':
-      return 'TICKETS';
-    case 'SHOPPING':
-      return 'SHOPPING';
-    case 'UTILITIES':
-      return 'UTILITIES';
-    default:
-      return 'OTHER';
-  }
-}
+import { ReceiptAttachmentSection } from '../src/components/expense/ReceiptAttachmentSection';
+import { EXPENSE_CATEGORIES as CATEGORIES, mapExpenseCategoryToDocCategory } from '../src/constants/categories';
 
 export default function AddExpenseScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { colors, isDark } = useTheme();
-  const { defaultGroupId } = useLocalSearchParams<{ defaultGroupId?: string }>();
+  const { defaultGroupId, editExpenseId } = useLocalSearchParams<{
+    defaultGroupId?: string;
+    editExpenseId?: string;
+  }>();
+  const isEditMode = Boolean(editExpenseId);
 
   const [groups, setGroups] = useState<any[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -84,6 +56,7 @@ export default function AddExpenseScreen() {
   const [category, setCategory] = useState<string>('FOOD_AND_DRINK');
   const [payerId, setPayerId] = useState<string>('');
   const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [originalDate, setOriginalDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,6 +75,41 @@ export default function AddExpenseScreen() {
     async function init() {
       const gList = await api.getGroups();
       setGroups(gList);
+
+      if (editExpenseId) {
+        const existing = await api.getExpenseById(editExpenseId);
+        if (existing) {
+          setSelectedGroupId(existing.groupId);
+          setTitle(existing.title || '');
+          setAmountStr(((existing.amountPaise || 0) / 100).toFixed(2));
+          setNotes(existing.notes || '');
+          setCategory(existing.category || 'FOOD_AND_DRINK');
+          setPayerId(existing.payerId || user?.id || '');
+          setOriginalDate(existing.date || null);
+          loadGroupDocs(existing.groupId);
+
+          const splits: any[] = existing.splits || [];
+          const hasCustom = splits.some((s) => s.splitType === 'CUSTOM');
+          if (hasCustom) {
+            setSplitMethod('CUSTOM');
+            const initialShares: Record<string, string> = {};
+            for (const s of splits) {
+              initialShares[s.userId] = ((s.amountPaise || 0) / 100).toFixed(2);
+            }
+            setCustomShares(initialShares);
+            setParticipantIds(splits.filter((s) => (s.amountPaise || 0) > 0).map((s) => s.userId));
+          } else {
+            setSplitMethod('EQUAL');
+            setParticipantIds(splits.map((s) => s.userId));
+          }
+
+          if (existing.receipts && existing.receipts.length > 0) {
+            setAttachedDoc(existing.receipts[0]);
+          }
+          return;
+        }
+      }
+
       const initialGroup = defaultGroupId
         ? gList.find((g: any) => g.id === defaultGroupId) || gList[0]
         : gList[0];
@@ -116,7 +124,7 @@ export default function AddExpenseScreen() {
       }
     }
     init();
-  }, [defaultGroupId, user]);
+  }, [defaultGroupId, editExpenseId, user]);
 
   const loadGroupDocs = async (groupId: string) => {
     try {
@@ -313,21 +321,27 @@ export default function AddExpenseScreen() {
           ? customSplitShares.filter((s) => s.amountPaise > 0).map((s) => s.userId)
           : participantIds;
 
-      await api.createExpense({
+      const payload = {
         groupId: selectedGroupId,
         title: title.trim(),
         amountPaise,
         currency: activeGroup?.currency || 'INR',
         category,
-        date: new Date().toISOString(),
+        date: isEditMode && originalDate ? originalDate : new Date().toISOString(),
         payerId,
         payerName: payerObj?.name || 'You',
         participants: effectiveParticipants.length > 0 ? effectiveParticipants : participantIds,
         splitType: splitMethod,
         customSplits: splitMethod === 'CUSTOM' ? customSplitShares : undefined,
         notes: notes.trim() || undefined,
-        attachedDocId: docIdToLink,
-      });
+        attachedDocId: isEditMode ? (docIdToLink ?? null) : docIdToLink,
+      };
+
+      if (isEditMode && editExpenseId) {
+        await api.updateExpense(editExpenseId, payload);
+      } else {
+        await api.createExpense(payload);
+      }
 
       router.back();
     } catch (err: any) {
@@ -356,7 +370,9 @@ export default function AddExpenseScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.closeBtn} accessibilityLabel="Close form">
           <Feather name="x" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Add Expense</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>
+          {isEditMode ? 'Edit Expense' : 'Add Expense'}
+        </Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -836,195 +852,18 @@ export default function AddExpenseScreen() {
         />
 
         {/* Attach Receipt / Bill Section */}
-        <View style={styles.receiptSectionHeader}>
-          <Text style={[styles.sectionLabel, { marginBottom: 0, marginTop: 0, color: colors.textSecondary }]}>
-            Receipt / Bill (Optional)
-          </Text>
-          {(attachedDoc || pendingUpload) && (
-            <TouchableOpacity onPress={removeAttachedReceipt} style={styles.detachBtn}>
-              <Feather name="trash-2" size={14} color={colors.negative} />
-              <Text style={[styles.detachBtnText, { color: colors.negative }]}>Remove</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Current Attached Receipt Display */}
-        {pendingUpload ? (
-          <View
-            style={[
-              styles.attachedReceiptCard,
-              {
-                backgroundColor: isDark ? colors.surfaceElevated : '#F8FAFC',
-                borderColor: colors.borderLight,
-              },
-            ]}
-          >
-            {pendingUpload.mimeType.startsWith('image/') ? (
-              <Image source={{ uri: pendingUpload.uri }} style={styles.attachedThumbnail} />
-            ) : (
-              <View
-                style={[
-                  styles.pdfThumbnail,
-                  { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
-                ]}
-              >
-                <Feather name="file-text" size={24} color="#EF4444" />
-              </View>
-            )}
-            <View style={styles.attachedMeta}>
-              <Text style={[styles.attachedTitle, { color: colors.text }]} numberOfLines={1}>
-                {pendingUpload.name}
-              </Text>
-              <Text style={[styles.attachedSub, { color: colors.textTertiary }]}>
-                Ready to upload on save • {(pendingUpload.size / 1024).toFixed(0)} KB
-              </Text>
-            </View>
-          </View>
-        ) : attachedDoc ? (
-          <View
-            style={[
-              styles.attachedReceiptCard,
-              {
-                backgroundColor: isDark ? colors.surfaceElevated : '#F8FAFC',
-                borderColor: colors.borderLight,
-              },
-            ]}
-          >
-            {attachedDoc.mime_type.startsWith('image/') ? (
-              <Image source={{ uri: attachedDoc.storage_path }} style={styles.attachedThumbnail} />
-            ) : (
-              <View
-                style={[
-                  styles.pdfThumbnail,
-                  { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2' },
-                ]}
-              >
-                <Feather name="file-text" size={24} color="#EF4444" />
-              </View>
-            )}
-            <View style={styles.attachedMeta}>
-              <Text style={[styles.attachedTitle, { color: colors.text }]} numberOfLines={1}>
-                {attachedDoc.title}
-              </Text>
-              <Text style={[styles.attachedSub, { color: colors.textTertiary }]}>
-                Existing Group Doc • {attachedDoc.category}
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.docActionsRow}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handlePickGallery}
-              style={[
-                styles.docActionBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Feather name="image" size={16} color={colors.primary} />
-              <Text style={[styles.docActionText, { color: colors.text }]}>Gallery</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handleCaptureCamera}
-              style={[
-                styles.docActionBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Feather name="camera" size={16} color={colors.primary} />
-              <Text style={[styles.docActionText, { color: colors.text }]}>Camera</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={handlePickPdf}
-              style={[
-                styles.docActionBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <Feather name="file" size={16} color={colors.primary} />
-              <Text style={[styles.docActionText, { color: colors.text }]}>PDF</Text>
-            </TouchableOpacity>
-
-            {groupDocs.length > 0 && (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => setShowDocPicker(!showDocPicker)}
-                style={[
-                  styles.docActionBtn,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Feather name="folder" size={16} color={colors.teal} />
-                <Text style={[styles.docActionText, { color: colors.text }]}>Group Docs</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {/* Existing Group Documents Drawer */}
-        {showDocPicker && !attachedDoc && !pendingUpload && (
-          <View
-            style={[
-              styles.existingDocsBox,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.borderLight,
-              },
-            ]}
-          >
-            <Text style={[styles.existingDocsHeader, { color: colors.textSecondary }]}>
-              Select from Group Documents ({groupDocs.length}):
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: Spacing.sm }}
-            >
-              {groupDocs.map((doc) => (
-                <TouchableOpacity
-                  key={doc.id}
-                  activeOpacity={0.8}
-                  onPress={() => handleSelectExistingDoc(doc)}
-                  style={[
-                    styles.existingDocCard,
-                    {
-                      backgroundColor: isDark ? colors.surfaceElevated : '#F1F5F9',
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={doc.mime_type.startsWith('image/') ? 'image' : 'file-text'}
-                    size={20}
-                    color={colors.primary}
-                  />
-                  <Text style={[styles.existingDocTitle, { color: colors.text }]} numberOfLines={1}>
-                    {doc.title}
-                  </Text>
-                  <Text style={[styles.existingDocCat, { color: colors.textTertiary }]}>
-                    {doc.category}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        <ReceiptAttachmentSection
+          groupDocs={groupDocs}
+          attachedDoc={attachedDoc}
+          pendingUpload={pendingUpload}
+          showDocPicker={showDocPicker}
+          onToggleDocPicker={() => setShowDocPicker((prev) => !prev)}
+          onPickGallery={handlePickGallery}
+          onCaptureCamera={handleCaptureCamera}
+          onPickPdf={handlePickPdf}
+          onSelectExistingDoc={handleSelectExistingDoc}
+          onRemoveReceipt={removeAttachedReceipt}
+        />
 
         {/* Split Preview with Exact Paise Calculation */}
         {amountPaise > 0 && (
@@ -1095,7 +934,15 @@ export default function AddExpenseScreen() {
 
         <View style={styles.saveBtnWrapper}>
           <Button
-            title={loading ? 'Saving Expense...' : 'Save Expense'}
+            title={
+              loading
+                ? isEditMode
+                  ? 'Updating Expense...'
+                  : 'Saving Expense...'
+                : isEditMode
+                ? 'Update Expense'
+                : 'Save Expense'
+            }
             size="lg"
             variant="primary"
             loading={loading}

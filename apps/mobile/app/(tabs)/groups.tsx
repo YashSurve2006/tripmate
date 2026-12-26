@@ -4,17 +4,19 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { GroupCard, GroupCardData } from '../../src/components/common/GroupCard';
 import { EmptyState } from '../../src/components/ui/EmptyState';
 import { Loading } from '../../src/components/ui/Loading';
 import { api } from '../../src/services/api';
 import { useTheme } from '../../src/theme/ThemeContext';
-import { Radius, Spacing, Typography } from '../../src/theme/tokens';
+import { Radius, Shadows, Spacing, Typography } from '../../src/theme/tokens';
+import { formatCurrency } from '../../src/utils/finance';
 
 const FILTER_TYPES = ['ALL', 'TRIP', 'ROOMMATES', 'OUTING', 'EVENT'] as const;
 
@@ -22,6 +24,7 @@ export default function GroupsScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
   const [selectedFilter, setSelectedFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [groups, setGroups] = useState<GroupCardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -38,9 +41,11 @@ export default function GroupsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadGroups();
-  }, [loadGroups]);
+  useFocusEffect(
+    useCallback(() => {
+      loadGroups();
+    }, [loadGroups])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -48,13 +53,21 @@ export default function GroupsScreen() {
   };
 
   const filteredGroups = groups.filter((g) => {
-    if (selectedFilter === 'ALL') return true;
-    return g.type === selectedFilter;
+    const matchesType = selectedFilter === 'ALL' || g.type === selectedFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      g.name.toLowerCase().includes(q) ||
+      ((g as any).description || '').toLowerCase().includes(q);
+    return matchesType && matchesSearch;
   });
 
   if (loading && !refreshing) {
     return <Loading fullScreen message="Loading groups..." />;
   }
+
+  const totalGroupSpend = groups.reduce((s, g) => s + (g.totalSpentPaise || 0), 0);
+  const settledCount = groups.filter((g) => (g.myNetBalancePaise || 0) === 0).length;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -71,7 +84,7 @@ export default function GroupsScreen() {
         <View>
           <Text style={[styles.title, { color: colors.text }]}>Your Groups</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {groups.length} {groups.length === 1 ? 'group' : 'groups'} active
+            {groups.length} active • {settledCount} settled • {formatCurrency(totalGroupSpend, 'INR')}
           </Text>
         </View>
 
@@ -85,7 +98,7 @@ export default function GroupsScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs & Search */}
       <View
         style={[
           styles.filtersContainer,
@@ -95,6 +108,21 @@ export default function GroupsScreen() {
           },
         ]}
       >
+        <View style={[styles.searchBox, { backgroundColor: isDark ? colors.surfaceElevated : colors.surfaceAlt, borderColor: colors.borderLight }]}>
+          <Feather name="search" size={16} color={colors.textSubtle} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search groups..."
+            placeholderTextColor={colors.placeholder}
+            style={[styles.searchInput, { color: colors.text }]}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Feather name="x-circle" size={16} color={colors.textSubtle} />
+            </TouchableOpacity>
+          )}
+        </View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -210,6 +238,22 @@ const styles = StyleSheet.create({
   filtersScroll: {
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xs + 2,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+    paddingHorizontal: Spacing.sm + 4,
+    paddingVertical: 8,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    gap: Spacing.xs,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: Typography.base,
+    paddingVertical: 0,
   },
   filterChip: {
     paddingVertical: 6,

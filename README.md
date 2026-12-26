@@ -119,9 +119,15 @@ The production Android APK is built, tested, and available directly from GitHub 
 ## ⚡ Core Features
 
 - **100% Offline SQLite**: Zero cloud sync required. All trips, expenses, splits, settlements, and member details reside strictly in your phone's internal storage (`expo-sqlite`).
+- **One-Tap JSON Backup & Restore**: Export a full snapshot of your SQLite database as `.json` and safely merge-restore it anytime without deleting existing records.
 - **Exact Minor-Unit Math**: Calculates every transaction in integer **paise** to eliminate floating-point drift.
-- **Custom Amount-Wise Splitting**: Support for both Equal and Custom exact paise allocations. Members can owe custom amounts or ₹0 with live remaining calculations and balanced validation badges.
-- **Safe Group Management**: One-tap **Clear Bills & Expenses** (resets balances to ₹0 while preserving group and members) and **Delete Group** (full transactional SQLite cascade and receipt file cleanup).
+- **Full Expense CRUD & Splitting**: Create, **edit**, and delete expenses with Equal or Custom exact-paise allocations, live remaining indicators, and zero-share member exclusion.
+- **Partial Settlements & UPI Pay**: Pay debts incrementally (custom amounts or 25% / 50% / 75% / Full) with Instant or Request-Confirmation modes, debt reservation, and one-tap **`upi://pay`** deep-linking to GPay, PhonePe, Paytm, or BHIM.
+- **Two-Way Bills & Receipts Vault**: Attach bills directly inside Expense Details or from the group Documents tab (Camera / Gallery / PDF), jump between Bills and Expenses both ways, and safely preserve unlinked files.
+- **Interactive Insights & Analytics**: Date-range (`7 Days` / `This Month` / `Last Month` / `All Time`) and group filters, gradient hero KPIs, tap-to-inspect Spending Trend bar chart, stacked Category Distribution chart, Spend by Group comparison, and Top Contributors leaderboard.
+- **Styled 10-Sheet Excel Export (`xlsx-js-style`)**: Export executive-ready `.xlsx` workbooks with colored sheet headers, zebra rows, crisp borders, currency formatting, bold `=SUM()` totals, and color-coded status pills.
+- **Slate Blue Dark Theme & Glassmorphism**: Balanced mid-dark Slate Blue palette, frosted `GlassCard` surfaces, floating glass pill tab bar, drifting ambient hero orbs, and iOS-style fluid spring animations.
+- **Safe Group Management**: Live search & category filters across Groups and Expenses, manual member management & archival, one-tap **Clear Bills & Expenses**, and **Delete Group** with safe cascade cleanup.
 - **Direct WhatsApp Reminders**: Direct `https://wa.me/` deep-linking with international phone number normalization (e.g. `+91 88507 06982` → `918850706982`) and dynamic, pre-filled split and settlement messages.
 - **Smart Settle-Up**: Greedy debt simplification reduces complex group debts into the fewest possible bilateral transfers.
 - **10-Sheet Excel (.xlsx) Export**: Generates professional OpenXML spreadsheets with genuine `=SUM()` formulas and individual balance ledgers.

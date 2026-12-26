@@ -9,8 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { AddDocumentModal } from '../../src/components/common/AddDocumentModal';
 import { DocumentItem } from '../../src/components/common/DocumentItem';
 import { DocumentViewerModal } from '../../src/components/common/DocumentViewerModal';
 import { Avatar } from '../../src/components/ui/Avatar';
@@ -18,6 +19,7 @@ import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
 import { ConfirmationDialog } from '../../src/components/ui/ConfirmationDialog';
 import { Loading } from '../../src/components/ui/Loading';
+import { getExpenseCategoryMeta } from '../../src/constants/categories';
 import { api } from '../../src/services/api';
 import { GroupDocumentRow } from '../../src/services/database';
 import { useTheme } from '../../src/theme/ThemeContext';
@@ -39,6 +41,7 @@ export default function ExpenseDetailsScreen() {
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<GroupDocumentRow | null>(null);
+  const [addDocVisible, setAddDocVisible] = useState(false);
 
   // WhatsApp Reminder State
   const [whatsappModalVisible, setWhatsappModalVisible] = useState(false);
@@ -71,9 +74,11 @@ export default function ExpenseDetailsScreen() {
   }, [id]);
 
 
-  useEffect(() => {
-    loadExpense();
-  }, [loadExpense]);
+  useFocusEffect(
+    useCallback(() => {
+      loadExpense();
+    }, [loadExpense])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -120,18 +125,8 @@ export default function ExpenseDetailsScreen() {
     );
   }
 
-  const categoryIcons: Record<string, string> = {
-    FOOD_AND_DRINK: 'fast-food',
-    TRANSPORT: 'car',
-    ACCOMMODATION: 'bed',
-    ENTERTAINMENT: 'game-controller',
-    GROCERIES: 'basket',
-    UTILITIES: 'flash',
-    SHOPPING: 'cart',
-    OTHER: 'receipt',
-  };
-
-  const catIcon = categoryIcons[expense.category] || 'receipt';
+  const catMeta = getExpenseCategoryMeta(expense.category);
+  const catIcon = catMeta.ionIcon;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -143,9 +138,22 @@ export default function ExpenseDetailsScreen() {
         <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
           Expense Breakdown
         </Text>
-        <TouchableOpacity onPress={() => setDeleteConfirmVisible(true)} style={styles.deleteHeaderBtn}>
-          <Feather name="trash-2" size={20} color={colors.negative} />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <TouchableOpacity
+            onPress={() => router.push(`/add-expense?editExpenseId=${expense.id}` as any)}
+            style={styles.deleteHeaderBtn}
+            accessibilityLabel="Edit expense"
+          >
+            <Feather name="edit-2" size={19} color={colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setDeleteConfirmVisible(true)}
+            style={styles.deleteHeaderBtn}
+            accessibilityLabel="Delete expense"
+          >
+            <Feather name="trash-2" size={20} color={colors.negative} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -153,9 +161,17 @@ export default function ExpenseDetailsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {/* Main Hero Card */}
-        <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
-          <View style={[styles.categoryCircle, { backgroundColor: colors.primaryMuted }]}>
-            <Ionicons name={catIcon as any} size={28} color={colors.primary} />
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: catMeta.color + '40',
+            },
+          ]}
+        >
+          <View style={[styles.categoryCircle, { backgroundColor: catMeta.color + '1F' }]}>
+            <Ionicons name={catIcon as any} size={30} color={catMeta.color} />
           </View>
 
           <Text style={[styles.expenseTitle, { color: colors.text }]}>{expense.title}</Text>
@@ -283,11 +299,20 @@ export default function ExpenseDetailsScreen() {
           <Text style={[styles.sectionHeading, { color: colors.textSecondary, marginBottom: 0 }]}>
             Associated Receipts & Bills
           </Text>
-          <Badge
-            label={`${(expense.receipts || []).length} Document${(expense.receipts || []).length === 1 ? '' : 's'}`}
-            variant="neutral"
-            size="sm"
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+            <Badge
+              label={`${(expense.receipts || []).length}`}
+              variant="neutral"
+              size="sm"
+            />
+            <Button
+              title="Attach Bill"
+              size="sm"
+              variant="outline"
+              leftIcon={<Feather name="paperclip" size={13} color={colors.primary} />}
+              onPress={() => setAddDocVisible(true)}
+            />
+          </View>
         </View>
 
         {expense.receipts && expense.receipts.length > 0 ? (
@@ -304,11 +329,37 @@ export default function ExpenseDetailsScreen() {
           <View style={[styles.noDocsCard, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
             <Feather name="file-text" size={24} color={colors.textSubtle} />
             <Text style={[styles.noDocsText, { color: colors.textMuted }]}>
-              No receipt or invoice was attached to this expense.
+              No receipt or invoice attached to this expense yet.
             </Text>
+            <Button
+              title="Upload / Attach Bill"
+              size="sm"
+              leftIcon={<Feather name="upload" size={14} color="#FFFFFF" />}
+              onPress={() => setAddDocVisible(true)}
+              style={{ marginTop: Spacing.sm }}
+            />
           </View>
         )}
       </ScrollView>
+
+      {/* Attach New Bill Linked Directly to This Expense */}
+      <AddDocumentModal
+        visible={addDocVisible}
+        groupId={expense.groupId}
+        defaultExpenseId={expense.id}
+        groupExpenses={[
+          {
+            id: expense.id,
+            title: expense.title,
+            amountPaise: expense.amountPaise,
+          },
+        ]}
+        onClose={() => setAddDocVisible(false)}
+        onSave={async (docData) => {
+          await api.createDocument({ ...docData, expenseId: docData.expenseId || expense.id });
+          await loadExpense();
+        }}
+      />
 
       {/* Document Viewer Modal */}
       {selectedDoc && (

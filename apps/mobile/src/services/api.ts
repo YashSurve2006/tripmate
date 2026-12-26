@@ -79,6 +79,27 @@ export class OfflineFirstRepository {
     };
   }
 
+  async updateUserProfile(updates: {
+    name?: string;
+    email?: string;
+    upiId?: string | null;
+    currencyPref?: string;
+    themePref?: string;
+  }): Promise<any> {
+    await this.init();
+    const dbUpdates: Record<string, any> = {};
+    if (updates.name !== undefined) dbUpdates.name = updates.name.trim();
+    if (updates.email !== undefined) dbUpdates.email = updates.email.trim().toLowerCase();
+    if (updates.upiId !== undefined) dbUpdates.upi_id = updates.upiId ? updates.upiId.trim() : null;
+    if (updates.currencyPref !== undefined) dbUpdates.currency_pref = updates.currencyPref;
+    if (updates.themePref !== undefined) dbUpdates.theme_pref = updates.themePref;
+
+    await dbService.updateUserProfile(dbUpdates);
+    const refreshed = await this.getCurrentUser();
+    await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(refreshed));
+    return refreshed;
+  }
+
   setToken(token: string | null): void {
     if (token) {
       AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
@@ -197,10 +218,32 @@ export class OfflineFirstRepository {
     splitType?: string;
     customSplits?: { userId: string; amountPaise: number }[];
     notes?: string;
-    attachedDocId?: string;
+    attachedDocId?: string | null;
   }): Promise<any> {
     await this.init();
     return dbService.createExpense(expenseInput);
+  }
+
+  async updateExpense(
+    id: string,
+    expenseInput: {
+      groupId: string;
+      title: string;
+      amountPaise: number;
+      currency: string;
+      category: string;
+      date: string;
+      payerId: string;
+      payerName?: string;
+      participants: string[];
+      splitType?: string;
+      customSplits?: { userId: string; amountPaise: number }[];
+      notes?: string;
+      attachedDocId?: string | null;
+    }
+  ): Promise<any> {
+    await this.init();
+    return dbService.updateExpense(id, expenseInput);
   }
 
 
@@ -299,6 +342,17 @@ export class OfflineFirstRepository {
 
   async checkBackendHealth(): Promise<boolean> {
     return false;
+  }
+
+  // --- Non-Destructive Backup & Restore ---
+  async exportBackupData() {
+    await this.init();
+    return dbService.exportBackupData();
+  }
+
+  async restoreBackupData(backup: any): Promise<{ restoredRecords: number }> {
+    await this.init();
+    return dbService.restoreBackupData(backup);
   }
 }
 

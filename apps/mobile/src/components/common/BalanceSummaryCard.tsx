@@ -1,9 +1,12 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
 import { Radius, Shadows, Spacing, Typography } from '../../theme/tokens';
 import { formatCurrency } from '../../utils/finance';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 interface BalanceSummaryCardProps {
   totalSpentPaise: number;
@@ -20,53 +23,108 @@ export const BalanceSummaryCard: React.FC<BalanceSummaryCardProps> = ({
   currency = 'INR',
   rangeLabel = 'Total group spending',
 }) => {
-  const { colors, isDark } = useTheme();
+  const { isDark } = useTheme();
   const netPaise = youAreOwedPaise - youOwePaise;
 
+  // Gently drifting glassmorphic ambient orbs
+  const orb1Y = useRef(new Animated.Value(0)).current;
+  const orb2X = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop1 = Animated.loop(
+      Animated.sequence([
+        Animated.timing(orb1Y, {
+          toValue: 12,
+          duration: 3600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(orb1Y, {
+          toValue: 0,
+          duration: 3600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+    const loop2 = Animated.loop(
+      Animated.sequence([
+        Animated.timing(orb2X, {
+          toValue: 14,
+          duration: 4200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(orb2X, {
+          toValue: 0,
+          duration: 4200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+    loop1.start();
+    loop2.start();
+    return () => {
+      loop1.stop();
+      loop2.stop();
+    };
+  }, [orb1Y, orb2X]);
+
+  const gradientColors: readonly [string, string, string] = isDark
+    ? ['#2563EB', '#3B5BDB', '#2B3A67']
+    : ['#7C3AED', '#5B21B6', '#4338CA'];
+
+  const glassWeb =
+    Platform.OS === 'web'
+      ? ({ backdropFilter: 'blur(12px) saturate(140%)' } as any)
+      : {};
+
   return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.borderLight,
-        },
-      ]}
+    <LinearGradient
+      colors={gradientColors}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.container}
     >
-      {/* Top Banner: Net Status */}
+      {/* Animated drifting ambient orbs */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.orbTopRight,
+          { transform: [{ translateY: orb1Y }] },
+        ]}
+      />
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.orbBottomLeft,
+          { transform: [{ translateX: orb2X }] },
+        ]}
+      />
+
+      {/* Specular top glass rim */}
+      <View style={styles.specularRim} pointerEvents="none" />
+
+      {/* Top Row: Net Balance & Status Pill */}
       <View style={styles.topRow}>
-        <View>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>TOTAL NET BALANCE</Text>
-          <Text
-            style={[
-              styles.netAmount,
-              {
-                color:
-                  netPaise > 0
-                    ? colors.positive
-                    : netPaise < 0
-                    ? colors.negative
-                    : colors.textMuted,
-              },
-            ]}
-          >
+        <View style={{ flex: 1 }}>
+          <Text style={styles.eyebrow}>TOTAL NET BALANCE</Text>
+          <Text style={styles.netAmount}>
             {formatCurrency(netPaise, currency, { showSign: true })}
           </Text>
         </View>
         <View
           style={[
             styles.badge,
+            glassWeb,
             {
               backgroundColor:
                 netPaise > 0
-                  ? isDark
-                    ? '#064E3B'
-                    : '#D1FAE5'
+                  ? 'rgba(16, 185, 129, 0.28)'
                   : netPaise < 0
-                  ? isDark
-                    ? '#7F1D1D'
-                    : '#FEE2E2'
-                  : colors.surfaceAlt,
+                  ? 'rgba(244, 63, 94, 0.3)'
+                  : 'rgba(255, 255, 255, 0.2)',
             },
           ]}
         >
@@ -76,145 +134,121 @@ export const BalanceSummaryCard: React.FC<BalanceSummaryCardProps> = ({
                 ? 'arrow-up-right'
                 : netPaise < 0
                 ? 'arrow-down-left'
-                : 'check'
+                : 'check-circle'
             }
-            size={14}
-            color={
-              netPaise > 0
-                ? colors.positive
-                : netPaise < 0
-                ? colors.negative
-                : colors.textMuted
-            }
+            size={13}
+            color="#FFFFFF"
           />
-          <Text
-            style={[
-              styles.badgeText,
-              {
-                color:
-                  netPaise > 0
-                    ? colors.positive
-                    : netPaise < 0
-                    ? colors.negative
-                    : colors.textMuted,
-              },
-            ]}
-          >
+          <Text style={styles.badgeText}>
             {netPaise > 0
-              ? 'You are owed'
+              ? 'Owed to you'
               : netPaise < 0
               ? 'You owe'
-              : 'Settled Up'}
+              : 'All Settled'}
           </Text>
         </View>
       </View>
 
-      {/* Split Details Cards */}
+      {/* Glassmorphic Split Cards */}
       <View style={styles.detailsRow}>
-        {/* You Are Owed (Teal/Emerald) */}
-        <View
-          style={[
-            styles.detailBox,
-            {
-              backgroundColor: isDark ? '#062B21' : '#ECFDF5',
-              borderColor: isDark ? '#065F46' : '#A7F3D0',
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.detailIconCircle,
-              { backgroundColor: isDark ? '#064E3B' : '#D1FAE5' },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="cash-plus"
-              size={18}
-              color={colors.positive}
-            />
+        <View style={[styles.detailBox, glassWeb]}>
+          <View style={[styles.detailIconCircle, { backgroundColor: 'rgba(52, 211, 153, 0.25)' }]}>
+            <MaterialCommunityIcons name="cash-plus" size={16} color="#6EE7B7" />
           </View>
-          <Text style={[styles.detailLabel, { color: colors.textMuted }]}>YOU ARE OWED</Text>
-          <Text style={[styles.detailAmount, { color: colors.positive }]}>
+          <Text style={styles.detailLabel}>YOU ARE OWED</Text>
+          <Text style={styles.detailAmount} numberOfLines={1}>
             {formatCurrency(youAreOwedPaise, currency)}
           </Text>
         </View>
 
-        {/* You Owe (Coral/Orange) */}
-        <View
-          style={[
-            styles.detailBox,
-            {
-              backgroundColor: isDark ? '#2E0C0C' : '#FFF1F2',
-              borderColor: isDark ? '#991B1B' : '#FECDD3',
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.detailIconCircle,
-              { backgroundColor: isDark ? '#7F1D1D' : '#FEE2E2' },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="cash-minus"
-              size={18}
-              color={colors.negative}
-            />
+        <View style={[styles.detailBox, glassWeb]}>
+          <View style={[styles.detailIconCircle, { backgroundColor: 'rgba(251, 113, 133, 0.25)' }]}>
+            <MaterialCommunityIcons name="cash-minus" size={16} color="#FDA4AF" />
           </View>
-          <Text style={[styles.detailLabel, { color: colors.textMuted }]}>YOU OWE</Text>
-          <Text style={[styles.detailAmount, { color: colors.negative }]}>
+          <Text style={styles.detailLabel}>YOU OWE</Text>
+          <Text style={styles.detailAmount} numberOfLines={1}>
             {formatCurrency(youOwePaise, currency)}
           </Text>
         </View>
       </View>
 
-      {/* Footer Total Spending info */}
-      <View style={[styles.footerRow, { borderTopColor: colors.borderLight }]}>
-        <Feather name="pie-chart" size={13} color={colors.textMuted} />
-        <Text style={[styles.footerText, { color: colors.textMuted }]}>
-          {rangeLabel}:{' '}
-          <Text style={[styles.footerTextBold, { color: colors.text }]}>
-            {formatCurrency(totalSpentPaise, currency)}
-          </Text>
-        </Text>
+      {/* Footer: Total Group Spend */}
+      <View style={styles.footerRow}>
+        <Text style={styles.footerLabel}>{rangeLabel}</Text>
+        <Text style={styles.footerValue}>{formatCurrency(totalSpentPaise, currency)}</Text>
       </View>
-    </View>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: Radius.lg,
+    borderRadius: Radius.xl,
     padding: Spacing.lg,
     marginBottom: Spacing.md,
-    ...Shadows.md,
+    overflow: 'hidden',
+    position: 'relative',
     borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    ...Shadows.lg,
+  },
+  specularRim: {
+    position: 'absolute',
+    top: 0,
+    left: 20,
+    right: 20,
+    height: 1.5,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    borderRadius: 1,
+  },
+  orbTopRight: {
+    position: 'absolute',
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    top: -60,
+    right: -45,
+    backgroundColor: 'rgba(147, 197, 253, 0.22)',
+  },
+  orbBottomLeft: {
+    position: 'absolute',
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    bottom: -50,
+    left: -35,
+    backgroundColor: 'rgba(196, 181, 253, 0.16)',
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: Spacing.md,
+    gap: Spacing.sm,
   },
   eyebrow: {
     ...Typography.tiny,
-    marginBottom: 2,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    color: 'rgba(255, 255, 255, 0.78)',
+    letterSpacing: 1,
+    marginBottom: 4,
   },
   netAmount: {
     ...Typography.currencyHero,
+    color: '#FFFFFF',
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.full,
-    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.24)',
   },
   badgeText: {
-    ...Typography.caption,
+    ...Typography.tiny,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   detailsRow: {
@@ -224,37 +258,46 @@ const styles = StyleSheet.create({
   },
   detailBox: {
     flex: 1,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderRadius: Radius.lg,
     borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderTopColor: 'rgba(255, 255, 255, 0.35)',
+    padding: Spacing.sm + 4,
   },
   detailIconCircle: {
     width: 28,
     height: 28,
-    borderRadius: Radius.full,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
   },
   detailLabel: {
-    ...Typography.tiny,
-    marginBottom: 2,
+    fontSize: 10,
     fontWeight: '700',
+    letterSpacing: 0.6,
+    color: 'rgba(255, 255, 255, 0.76)',
   },
   detailAmount: {
     ...Typography.h3,
+    color: '#FFFFFF',
+    marginTop: 2,
   },
   footerRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
+    paddingTop: Spacing.sm + 2,
     borderTopWidth: 1,
-    paddingTop: Spacing.sm,
+    borderTopColor: 'rgba(255, 255, 255, 0.18)',
   },
-  footerText: {
+  footerLabel: {
     ...Typography.caption,
+    color: 'rgba(255, 255, 255, 0.82)',
   },
-  footerTextBold: {
-    fontWeight: '700',
+  footerValue: {
+    ...Typography.bodyBold,
+    color: '#FFFFFF',
   },
 });

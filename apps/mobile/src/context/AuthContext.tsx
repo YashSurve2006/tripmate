@@ -18,6 +18,13 @@ interface AuthContextType {
   isOfflineOnly: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, upiId?: string) => Promise<void>;
+  updateProfile: (updates: {
+    name?: string;
+    email?: string;
+    upiId?: string | null;
+    currencyPref?: string;
+    themePref?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   refreshStatus: () => Promise<void>;
 }
@@ -72,6 +79,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateProfile = async (updates: {
+    name?: string;
+    email?: string;
+    upiId?: string | null;
+    currencyPref?: string;
+    themePref?: string;
+  }) => {
+    const refreshed = await api.updateUserProfile(updates);
+    setUser(refreshed);
+  };
+
   const logout = async () => {
     api.setToken(null);
     setUser(null);
@@ -86,6 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isOfflineOnly,
         login,
         register,
+        updateProfile,
         logout,
         refreshStatus,
       }}

@@ -12,7 +12,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { AddDocumentModal } from '../../src/components/common/AddDocumentModal';
 import { AddMemberModal } from '../../src/components/common/AddMemberModal';
@@ -23,6 +23,9 @@ import { ExpenseItem, ExpenseItemData } from '../../src/components/common/Expens
 import { ExportExcelModal } from '../../src/components/common/ExportExcelModal';
 import { WhatsAppReminderModal } from '../../src/components/common/WhatsAppReminderModal';
 import { PartialSettlementModal, type SettlementMode } from '../../src/components/common/PartialSettlementModal';
+import { ExpensesTab } from '../../src/components/groups/ExpensesTab';
+import { DocumentsTab } from '../../src/components/groups/DocumentsTab';
+import { ActivityTab } from '../../src/components/groups/ActivityTab';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
@@ -60,6 +63,8 @@ export default function GroupDetailsScreen() {
   const [addDocModalVisible, setAddDocModalVisible] = useState(false);
   const [docCategoryFilter, setDocCategoryFilter] = useState('ALL');
   const [docSearchQuery, setDocSearchQuery] = useState('');
+  const [expenseSearchQuery, setExpenseSearchQuery] = useState('');
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<string>('ALL');
 
   // Settlement UI state
   const [settlements, setSettlements] = useState<any[]>([]);
@@ -119,9 +124,11 @@ export default function GroupDetailsScreen() {
     }
   }, [id, docCategoryFilter, docSearchQuery]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const debtTransfers = React.useMemo(() => {
     if (!detailedMembers || detailedMembers.length < 2) return [];
@@ -713,122 +720,30 @@ export default function GroupDetailsScreen() {
 
         {/* --- TAB 2: EXPENSES --- */}
         {activeTab === 'EXPENSES' && (
-          <View style={styles.tabContent}>
-            <View style={styles.tabHeaderActionRow}>
-              <Text style={[styles.tabSubheading, { color: colors.textMuted }]}>
-                {expenses.length} shared expense{expenses.length === 1 ? '' : 's'} recorded
-              </Text>
-              <View style={{ flexDirection: 'row', gap: Spacing.xs }}>
-                <Button
-                  title="Excel"
-                  size="sm"
-                  variant="outline"
-                  leftIcon={<MaterialCommunityIcons name="file-excel" size={14} color="#107C41" />}
-                  onPress={() => setExportModalVisible(true)}
-                />
-                <Button
-                  title="Add Expense"
-                  size="sm"
-                  leftIcon={<Feather name="plus" size={14} color="#FFFFFF" />}
-                  onPress={() => router.push(`/add-expense?groupId=${group.id}` as any)}
-                />
-              </View>
-            </View>
-
-            {expenses.length === 0 ? (
-              <EmptyState
-                icon="receipt"
-                title="No Expenses In This Group"
-                description="Split bills with friends, flatmates, or travel companions."
-                actionTitle="Add First Expense"
-                onAction={() => router.push(`/add-expense?groupId=${group.id}` as any)}
-              />
-            ) : (
-              <View style={[styles.cardList, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
-                {expenses.map((exp) => (
-                  <ExpenseItem key={exp.id} expense={exp} />
-                ))}
-              </View>
-            )}
-          </View>
+          <ExpensesTab
+            groupId={group.id}
+            expenses={expenses}
+            searchQuery={expenseSearchQuery}
+            categoryFilter={expenseCategoryFilter}
+            onSearchChange={setExpenseSearchQuery}
+            onCategoryChange={setExpenseCategoryFilter}
+            onAddExpense={() => router.push(`/add-expense?defaultGroupId=${group.id}` as any)}
+            onOpenExport={() => setExportModalVisible(true)}
+          />
         )}
 
         {/* --- TAB 3: DOCUMENTS / BILLS (GROUP SPECIFIC) --- */}
         {activeTab === 'DOCUMENTS' && (
-          <View style={styles.tabContent}>
-            {/* Search and Category Filter */}
-            <View style={[styles.searchBox, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
-              <Feather name="search" size={18} color={colors.textSubtle} />
-              <TextInput
-                value={docSearchQuery}
-                onChangeText={setDocSearchQuery}
-                placeholder="Search bills, receipts, tickets..."
-                placeholderTextColor={colors.textSubtle}
-                style={[styles.searchInput, { color: colors.text }]}
-              />
-              {docSearchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setDocSearchQuery('')}>
-                  <Feather name="x" size={16} color={colors.textMuted} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* Category Filter Pills */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
-              {docCategories.map((cat) => (
-                <TouchableOpacity
-                  key={cat}
-                  onPress={() => setDocCategoryFilter(cat)}
-                  style={[
-                    styles.catFilterChip,
-                    {
-                      backgroundColor: docCategoryFilter === cat ? colors.primary : colors.surface,
-                      borderColor: docCategoryFilter === cat ? colors.primary : colors.borderLight,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.catFilterText,
-                      { color: docCategoryFilter === cat ? '#FFFFFF' : colors.text },
-                    ]}
-                  >
-                    {cat}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            <View style={styles.tabHeaderActionRow}>
-              <Text style={[styles.tabSubheading, { color: colors.textMuted }]}>
-                Group Repository • {documents.length} Document{documents.length === 1 ? '' : 's'}
-              </Text>
-              <Button
-                title="Add Bill"
-                size="sm"
-                leftIcon={<Feather name="upload" size={14} color="#FFFFFF" />}
-                onPress={() => setAddDocModalVisible(true)}
-              />
-            </View>
-
-            {documents.length === 0 ? (
-              <EmptyState
-                icon="file-document-outline"
-                title="No Documents Found"
-                description={
-                  docSearchQuery || docCategoryFilter !== 'ALL'
-                    ? 'No bills match your active filter.'
-                    : 'Every group stores its own independent hotel vouchers, cafe receipts, and invoices.'
-                }
-                actionTitle="Upload Document"
-                onAction={() => setAddDocModalVisible(true)}
-              />
-            ) : (
-              documents.map((doc) => (
-                <DocumentItem key={doc.id} document={doc} onPress={() => setSelectedDoc(doc)} />
-              ))
-            )}
-          </View>
+          <DocumentsTab
+            documents={documents}
+            docCategories={docCategories}
+            searchQuery={docSearchQuery}
+            categoryFilter={docCategoryFilter}
+            onSearchChange={setDocSearchQuery}
+            onCategoryChange={setDocCategoryFilter}
+            onAddDocument={() => setAddDocModalVisible(true)}
+            onSelectDocument={(doc) => setSelectedDoc(doc)}
+          />
         )}
 
         {/* --- TAB 4: BALANCES & SETTLEMENTS --- */}
@@ -1212,46 +1127,7 @@ export default function GroupDetailsScreen() {
         )}
 
         {/* --- TAB 6: ACTIVITY --- */}
-        {activeTab === 'ACTIVITY' && (
-          <View style={styles.tabContent}>
-            <Text style={[styles.tabSubheading, { color: colors.textMuted, marginBottom: Spacing.sm }]}>
-              Audit history & verified events
-            </Text>
-
-            {activities.length === 0 ? (
-              <EmptyState
-                icon="history"
-                title="No Activities Yet"
-                description="Events like expense creation, settlements, and receipt uploads are logged here."
-              />
-            ) : (
-              <View style={[styles.cardList, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
-                {activities.map((act, idx) => (
-                  <View
-                    key={act.id || idx}
-                    style={[
-                      styles.activityRow,
-                      idx < activities.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderLight },
-                    ]}
-                  >
-                    <View style={[styles.activityDot, { backgroundColor: colors.primary }]} />
-                    <View style={styles.activityInfo}>
-                      <Text style={[styles.activityMsg, { color: colors.text }]}>{act.message}</Text>
-                      <Text style={[styles.activityTime, { color: colors.textMuted }]}>
-                        {new Date(act.created_at).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+        {activeTab === 'ACTIVITY' && <ActivityTab activities={activities} />}
       </ScrollView>
 
       {/* Add Document Modal */}
@@ -1281,6 +1157,12 @@ export default function GroupDetailsScreen() {
           visible={settleModalVisible}
           payerName={selectedTransfer.fromName}
           payeeName={selectedTransfer.toName}
+          payeeUpiId={
+            (detailedMembers.find((m) => m.userId === selectedTransfer.toUserId) as any)?.upiId ||
+            (group.members || []).find((m: any) => (m.userId || m.id) === selectedTransfer.toUserId)?.upiId ||
+            null
+          }
+          groupName={group.name}
           maxAmountPaise={selectedTransfer.amountPaise}
           currency={group.currency}
           onSubmit={handleCreateSettlement}

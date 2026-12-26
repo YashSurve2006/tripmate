@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- **Balanced Slate Blue Dark Theme & Glassmorphism**: Refined dark theme (`#192231` / `#222E42` / `#60A5FA`), cross-platform `GlassCard` frosted surfaces, floating glass pill bottom tab bar, and animated ambient hero orbs.
+- **iOS-Style Fluid Animations**: Added reusable `FadeSlideIn`, `ScalePressable`, and `PulseDot` motion primitives with spring physics plus native iOS-style screen and modal transitions.
+- **Reframed Insights & Analytics Screen**: Added date-range (`7 Days`, `This Month`, `Last Month`, `All Time`) and group filters, gradient hero summary, 3-column glass KPI strip, interactive **Spending Trend** bar chart, **Category Distribution** stacked chart, **Spend by Group** comparison chart, and **Top Contributors** leaderboard.
+- **Styled 10-Sheet Excel Export (`xlsx-js-style`)**: Upgraded `.xlsx` export with colored sheet-specific headers, merged Executive Summary banner, zebra rows, borders, right-aligned `#,##0.00` currency formatting, bold Totals rows, and automatic green/amber/red status pills.
+- **Full Edit Expense Flow**: Added transactional `updateExpense()` with safe receipt linking/unlinking and pre-filled edit mode from Expense Details.
+- **Two-Way Bill & Expense Linking**: Added direct **Attach Bill** upload inside Expense Details (`defaultExpenseId` pre-link) alongside Bill → Expense navigation and safe unlinking.
+- **UPI One-Tap Payment Links (`upi://pay`)**: Launch GPay / PhonePe / Paytm / BHIM directly from `PartialSettlementModal` with pre-filled payee UPI ID, exact partial amount, and note.
+- **One-Tap JSON Backup & Restore**: Added non-destructive full SQLite snapshot export and transactional `INSERT OR REPLACE` restore directly inside Profile.
+- **Persisted Profile & Search Filters**: Added Edit Profile modal (name, email, UPI ID), SQLite-persisted base currency, dynamic app version display, `useFocusEffect` auto-refresh across all screens, and live search + category filters on Groups and Group Expenses.
+- **Modular Code Refactor**: Extracted shared `constants/categories.ts`, group tab components (`ExpensesTab`, `DocumentsTab`, `ActivityTab`), and `ReceiptAttachmentSection`.
+
+### Fixed
+- Fixed Home quick-action buttons (`Add Expense` / `New Group`) layout so both fill the row evenly 50/50.
+- Fixed missing `SHOPPING` and `FLIGHTS` categories in Insights and Expenses.
+- Fixed dark-mode contrast on Home budget alert cards using theme tokens.
+- Fixed `?groupId=` vs `?defaultGroupId=` pre-selection bug when adding an expense from inside a group.
+
 ## [1.2.0] - 2026-11-02
 
 ### Added

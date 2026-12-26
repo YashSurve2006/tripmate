@@ -1575,7 +1575,7 @@ class DatabaseService {
     splitType?: string;
     customSplits?: { userId: string; amountPaise: number }[];
     notes?: string;
-    attachedDocId?: string;
+    attachedDocId?: string | null;
   }): Promise<any> {
     await this.init();
     const id = 'exp-' + Date.now();
@@ -1621,7 +1621,12 @@ class DatabaseService {
           );
         }
 
-        if (input.attachedDocId) {
+        if (input.attachedDocId === null) {
+          await this.db!.runAsync(
+            'UPDATE group_documents SET expense_id = NULL, updated_at = ? WHERE expense_id = ?',
+            [now, id]
+          );
+        } else if (input.attachedDocId) {
           await this.db!.runAsync(
             'UPDATE group_documents SET expense_id = ?, updated_at = ? WHERE id = ?',
             [id, now, input.attachedDocId]
@@ -1678,6 +1683,150 @@ class DatabaseService {
     return newExp;
   }
 
+
+  async updateExpense(
+    id: string,
+    input: {
+      groupId: string;
+      title: string;
+      amountPaise: number;
+      currency: string;
+      category: string;
+      date: string;
+      payerId: string;
+      payerName?: string;
+      participants: string[];
+      splitType?: string;
+      customSplits?: { userId: string; amountPaise: number }[];
+      notes?: string;
+      attachedDocId?: string | null;
+    }
+  ): Promise<any> {
+    await this.init();
+    const now = new Date().toISOString();
+    const effectiveSplitType =
+      input.splitType ||
+      (input.customSplits && input.customSplits.length > 0 ? 'CUSTOM' : 'EQUAL');
+    const splits =
+      effectiveSplitType === 'CUSTOM' && input.customSplits && input.customSplits.length > 0
+        ? input.customSplits
+        : calculateEqualSplit(input.amountPaise, input.participants);
+
+    if (this.db) {
+      await this.db.withTransactionAsync(async () => {
+        const existing = await this.db!.getFirstAsync<{ id: string }>(
+          'SELECT id FROM expenses WHERE id = ?',
+          [id]
+        );
+        if (!existing) {
+          throw new Error('Expense was not found.');
+        }
+
+        await this.db!.runAsync(
+          `UPDATE expenses
+           SET group_id = ?, title = ?, notes = ?, amount_paise = ?, currency = ?, category = ?, date = ?
+           WHERE id = ?`,
+          [
+            input.groupId,
+            input.title,
+            input.notes || null,
+            input.amountPaise,
+            input.currency,
+            input.category,
+            input.date,
+            id,
+          ]
+        );
+
+        await this.db!.runAsync('DELETE FROM expense_payments WHERE expense_id = ?', [id]);
+        await this.db!.runAsync(
+          `INSERT INTO expense_payments (id, expense_id, user_id, amount_paise)
+           VALUES (?, ?, ?, ?)`,
+          [`pay-${id}-${Date.now()}`, id, input.payerId, input.amountPaise]
+        );
+
+        await this.db!.runAsync('DELETE FROM expense_splits WHERE expense_id = ?', [id]);
+        for (const s of splits) {
+          const sharePaise = 'amountPaise' in s ? s.amountPaise : (s as any).amount;
+          await this.db!.runAsync(
+            `INSERT INTO expense_splits (id, expense_id, user_id, amount_paise, split_type)
+             VALUES (?, ?, ?, ?, ?)`,
+            [`split-${id}-${s.userId}-${Date.now()}`, id, s.userId, sharePaise, effectiveSplitType]
+          );
+        }
+
+        if (input.attachedDocId === null) {
+          await this.db!.runAsync(
+            'UPDATE group_documents SET expense_id = NULL, updated_at = ? WHERE expense_id = ?',
+            [now, id]
+          );
+        } else if (input.attachedDocId) {
+          await this.db!.runAsync(
+            'UPDATE group_documents SET expense_id = ?, updated_at = ? WHERE id = ?',
+            [id, now, input.attachedDocId]
+          );
+        }
+
+        await this.db!.runAsync(
+          `INSERT INTO activities (id, group_id, user_id, action, message, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            `act-${Date.now()}`,
+            input.groupId,
+            CURRENT_USER.id,
+            'EXPENSE_UPDATED',
+            `Updated "${input.title}" (${formatCurrency(input.amountPaise, input.currency)})`,
+            now,
+          ]
+        );
+      });
+
+      return this.getExpenseById(id);
+    }
+
+    // Web fallback
+    const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + 'expenses');
+    const existingList: any[] = raw ? JSON.parse(raw) : [];
+    const isCurrentUserPayer = input.payerId === CURRENT_USER.id;
+    const mySplit = splits.find((s) => s.userId === CURRENT_USER.id);
+    const userSharePaise = mySplit
+      ? 'amountPaise' in mySplit
+        ? mySplit.amountPaise
+        : (mySplit as any).amount
+      : 0;
+
+    let updatedRecord: any = null;
+    const nextList = existingList.map((item) => {
+      if (item.id !== id) return item;
+      updatedRecord = {
+        ...item,
+        groupId: input.groupId,
+        title: input.title,
+        notes: input.notes || null,
+        amountPaise: input.amountPaise,
+        currency: input.currency,
+        category: input.category,
+        date: input.date,
+        payerId: input.payerId,
+        payerName: input.payerName || item.payerName || 'You',
+        isCurrentUserPayer,
+        participantCount: splits.length || input.participants.length,
+        userSharePaise,
+        splits: splits.map((s) => ({
+          userId: s.userId,
+          userName: s.userId === CURRENT_USER.id ? 'You' : 'Member',
+          amountPaise: 'amountPaise' in s ? s.amountPaise : (s as any).amount,
+          splitType: effectiveSplitType,
+        })),
+      };
+      return updatedRecord;
+    });
+    if (!updatedRecord) {
+      throw new Error('Expense was not found.');
+    }
+    await AsyncStorage.setItem(WEB_STORAGE_PREFIX + 'expenses', JSON.stringify(nextList));
+    return updatedRecord;
+  }
 
   async deleteExpense(id: string): Promise<void> {
     await this.init();
@@ -2404,6 +2553,111 @@ class DatabaseService {
       const values = [...Object.values(updates), CURRENT_USER.id];
       await this.db.runAsync(`UPDATE users SET ${setClause} WHERE id = ?`, values);
     }
+  }
+
+  // --- Full Non-Destructive Backup & Restore ---
+  async exportBackupData(): Promise<{
+    app: string;
+    schemaVersion: number;
+    exportedAt: string;
+    tables: Record<string, any[]>;
+    counts: Record<string, number>;
+  }> {
+    await this.init();
+    const tableNames = [
+      'users',
+      'groups',
+      'group_members',
+      'expenses',
+      'expense_payments',
+      'expense_splits',
+      'settlements',
+      'activities',
+      'group_documents',
+    ];
+    const tables: Record<string, any[]> = {};
+    const counts: Record<string, number> = {};
+
+    if (this.db) {
+      for (const table of tableNames) {
+        const rows = await this.db.getAllAsync<any>(`SELECT * FROM ${table}`);
+        tables[table] = rows || [];
+        counts[table] = tables[table].length;
+      }
+    } else {
+      for (const table of tableNames) {
+        const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + table);
+        tables[table] = raw ? JSON.parse(raw) : [];
+        counts[table] = tables[table].length;
+      }
+    }
+
+    return {
+      app: 'TripMate',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      tables,
+      counts,
+    };
+  }
+
+  async restoreBackupData(backup: any): Promise<{ restoredRecords: number }> {
+    await this.init();
+    if (!backup || backup.app !== 'TripMate' || !backup.tables || typeof backup.tables !== 'object') {
+      throw new Error('Invalid TripMate backup file.');
+    }
+
+    const tableColumns: Record<string, string[]> = {
+      users: ['id', 'email', 'name', 'avatar_url', 'upi_id', 'currency_pref', 'theme_pref', 'created_at'],
+      groups: ['id', 'name', 'description', 'type', 'currency', 'budget_paise', 'start_date', 'end_date', 'invite_code', 'created_by_id', 'created_at'],
+      group_members: ['id', 'group_id', 'user_id', 'role', 'joined_at', 'nickname', 'phone', 'avatar_color', 'is_active'],
+      expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'created_by_id', 'created_at'],
+      expense_payments: ['id', 'expense_id', 'user_id', 'amount_paise'],
+      expense_splits: ['id', 'expense_id', 'user_id', 'amount_paise', 'split_type'],
+      settlements: ['id', 'group_id', 'payer_id', 'payee_id', 'amount_paise', 'currency', 'status', 'notes', 'confirmed_at', 'created_at'],
+      activities: ['id', 'group_id', 'user_id', 'action', 'message', 'created_at'],
+      group_documents: ['id', 'group_id', 'expense_id', 'title', 'original_filename', 'storage_path', 'mime_type', 'file_size_bytes', 'category', 'notes', 'uploaded_at', 'updated_at'],
+    };
+
+    let restoredRecords = 0;
+
+    if (this.db) {
+      await this.db.withTransactionAsync(async () => {
+        for (const [table, cols] of Object.entries(tableColumns)) {
+          const rows = backup.tables[table];
+          if (!Array.isArray(rows)) continue;
+          const placeholders = cols.map(() => '?').join(', ');
+          const sql = `INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`;
+          for (const row of rows) {
+            if (!row || typeof row !== 'object') continue;
+            const values = cols.map((c) => (row[c] === undefined ? null : row[c]));
+            await this.db!.runAsync(sql, values);
+            restoredRecords += 1;
+          }
+        }
+      });
+      return { restoredRecords };
+    }
+
+    // Web fallback merge by id
+    for (const table of Object.keys(tableColumns)) {
+      const incoming = backup.tables[table];
+      if (!Array.isArray(incoming)) continue;
+      const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + table);
+      const current: any[] = raw ? JSON.parse(raw) : [];
+      const map = new Map<string, any>();
+      for (const item of current) {
+        if (item?.id) map.set(item.id, item);
+      }
+      for (const item of incoming) {
+        if (item?.id) {
+          map.set(item.id, item);
+          restoredRecords += 1;
+        }
+      }
+      await AsyncStorage.setItem(WEB_STORAGE_PREFIX + table, JSON.stringify(Array.from(map.values())));
+    }
+    return { restoredRecords };
   }
 
   private async initWebFallback(): Promise<void> {

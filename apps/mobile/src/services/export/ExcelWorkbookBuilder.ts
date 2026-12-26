@@ -1,5 +1,34 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import { DetailedGroupReportData } from './types';
+
+const THIN_BORDER = {
+  top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+  bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+  left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+  right: { style: 'thin', color: { rgb: 'CBD5E1' } },
+};
+
+const TOTAL_BORDER = {
+  top: { style: 'thin', color: { rgb: '1E3A5F' } },
+  bottom: { style: 'double', color: { rgb: '1E3A5F' } },
+  left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+  right: { style: 'thin', color: { rgb: 'CBD5E1' } },
+};
+
+const STATUS_STYLES = {
+  positive: {
+    fill: { fgColor: { rgb: 'DCFCE7' } },
+    font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '166534' } },
+  },
+  warning: {
+    fill: { fgColor: { rgb: 'FEF3C7' } },
+    font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '92400E' } },
+  },
+  negative: {
+    fill: { fgColor: { rgb: 'FEE2E2' } },
+    font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '991B1B' } },
+  },
+};
 
 export class ExcelWorkbookBuilder {
   /**
@@ -10,43 +39,53 @@ export class ExcelWorkbookBuilder {
 
     // 1. Executive Summary
     const ws1 = ExcelWorkbookBuilder.buildExecutiveSummarySheet(data);
+    ExcelWorkbookBuilder.styleExecutiveSummary(ws1);
     XLSX.utils.book_append_sheet(wb, ws1, 'Executive Summary');
 
     // 2. Complete Expense Ledger
     const ws2 = ExcelWorkbookBuilder.buildExpenseLedgerSheet(data);
+    ExcelWorkbookBuilder.applyTableTheme(ws2, '1D4ED8', 'EEF2FF');
     XLSX.utils.book_append_sheet(wb, ws2, 'Expense Ledger');
 
     // 3. Member Summary
     const ws3 = ExcelWorkbookBuilder.buildMemberSummarySheet(data);
+    ExcelWorkbookBuilder.applyTableTheme(ws3, '0F766E', 'F0FDFA');
     XLSX.utils.book_append_sheet(wb, ws3, 'Member Summary');
 
     // 4. Detailed Payment Records
     const ws4 = ExcelWorkbookBuilder.buildPaymentRecordsSheet(data);
+    ExcelWorkbookBuilder.applyTableTheme(ws4, '4338CA', 'EEF2FF');
     XLSX.utils.book_append_sheet(wb, ws4, 'Payment Records');
 
     // 5. Split Details
     const ws5 = ExcelWorkbookBuilder.buildSplitDetailsSheet(data);
+    ExcelWorkbookBuilder.applyTableTheme(ws5, '6D28D9', 'F5F3FF');
     XLSX.utils.book_append_sheet(wb, ws5, 'Split Details');
 
     if (data.filters.scope === 'COMPLETE') {
       // 6. Settlement History
       const ws6 = ExcelWorkbookBuilder.buildSettlementHistorySheet(data);
+      ExcelWorkbookBuilder.applyTableTheme(ws6, '047857', 'ECFDF5');
       XLSX.utils.book_append_sheet(wb, ws6, 'Settlement History');
 
       // 7. Outstanding Balances
       const ws7 = ExcelWorkbookBuilder.buildOutstandingBalancesSheet(data);
+      ExcelWorkbookBuilder.applyTableTheme(ws7, '1E3A5F', 'F1F5F9');
       XLSX.utils.book_append_sheet(wb, ws7, 'Outstanding Balances');
 
       // 8. Category Analysis
       const ws8 = ExcelWorkbookBuilder.buildCategoryAnalysisSheet(data);
+      ExcelWorkbookBuilder.applyTableTheme(ws8, 'B45309', 'FFFBEB');
       XLSX.utils.book_append_sheet(wb, ws8, 'Category Analysis');
 
       // 9. Daily Spending
       const ws9 = ExcelWorkbookBuilder.buildDailySpendingSheet(data);
+      ExcelWorkbookBuilder.applyTableTheme(ws9, '0E7490', 'ECFEFF');
       XLSX.utils.book_append_sheet(wb, ws9, 'Daily Spending');
 
       // 10. Receipts and Documents
       const ws10 = ExcelWorkbookBuilder.buildDocumentsSheet(data);
+      ExcelWorkbookBuilder.applyTableTheme(ws10, '334155', 'F8FAFC');
       XLSX.utils.book_append_sheet(wb, ws10, 'Receipts & Documents');
     }
 
@@ -693,7 +732,222 @@ export class ExcelWorkbookBuilder {
    * Sets auto column widths and views/panes.
    */
   private static formatSheet(ws: XLSX.WorkSheet, columnWidths: number[]): void {
-    ws['!cols'] = columnWidths.map((wch) => ({ wch }));
+    ws['!cols'] = columnWidths.map((wch) => ({ wch: Math.max(wch + 2, 12) }));
     ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+  }
+
+  /**
+   * Applies color-coded status styling if cell text represents a status.
+   */
+  private static getStatusStyle(value: any) {
+    if (typeof value !== 'string') return null;
+    const upper = value.toUpperCase();
+    if (
+      upper.includes('CONFIRMED') ||
+      upper.includes('VERIFIED') ||
+      upper.includes('AVAILABLE ON DEVICE') ||
+      upper === 'SETTLED' ||
+      upper === 'ACTIVE' ||
+      upper.includes('RECONCILED') ||
+      upper.includes('CREDITOR') ||
+      upper.includes('OWED TO')
+    ) {
+      return STATUS_STYLES.positive;
+    }
+    if (
+      upper.includes('PENDING') ||
+      upper.includes('AWAITING') ||
+      upper.includes('ARCHIVED') ||
+      upper.includes('PARTIAL')
+    ) {
+      return STATUS_STYLES.warning;
+    }
+    if (
+      upper.includes('REJECTED') ||
+      upper.includes('UNBALANCED') ||
+      upper.includes('MISSING') ||
+      upper.includes('DEBTOR') ||
+      upper.includes('OWES') ||
+      upper.includes('EXCEEDED')
+    ) {
+      return STATUS_STYLES.negative;
+    }
+    return null;
+  }
+
+  /**
+   * Styles Executive Summary sheet with title banner, colored section headers,
+   * zebra rows, borders, and crisp currency formatting.
+   */
+  private static styleExecutiveSummary(ws: XLSX.WorkSheet): void {
+    if (!ws['!ref']) return;
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const sectionTitles = new Set([
+      'GROUP PROFILE',
+      'REPORTING PARAMETERS',
+      'KEY PERFORMANCE INDICATORS (FINANCIAL SUMMARY)',
+      'SPENDING HIGHLIGHTS & AWARDS',
+      'AUDIT NOTES & COMPLIANCE',
+    ]);
+    const subHeaders = new Set(['KPI Metric', 'Highlight']);
+
+    ws['!merges'] = ws['!merges'] || [];
+    ws['!merges'].push({ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } });
+    ws['!rows'] = [];
+
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const firstVal = ws[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+      const isTitle = r === 0;
+      const isSection = typeof firstVal === 'string' && sectionTitles.has(firstVal);
+      const isSubHeader = typeof firstVal === 'string' && subHeaders.has(firstVal);
+
+      if (isTitle) {
+        ws['!rows'][r] = { hpt: 34 };
+      } else if (isSection) {
+        ws['!rows'][r] = { hpt: 24 };
+      } else if (isSubHeader) {
+        ws['!rows'][r] = { hpt: 22 };
+      } else {
+        ws['!rows'][r] = { hpt: 20 };
+      }
+
+      for (let c = range.s.c; c <= 3; c++) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+        const cell = ws[ref];
+
+        if (isTitle) {
+          cell.s = {
+            fill: { fgColor: { rgb: '1E3A5F' } },
+            font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'center', vertical: 'center' },
+          };
+        } else if (isSection) {
+          cell.s = {
+            fill: { fgColor: { rgb: '2563EB' } },
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'left', vertical: 'center' },
+            border: THIN_BORDER,
+          };
+        } else if (isSubHeader) {
+          cell.s = {
+            fill: { fgColor: { rgb: 'DBEAFE' } },
+            font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '1E3A5F' } },
+            alignment: { horizontal: c === 1 || c === 2 ? 'center' : 'left', vertical: 'center' },
+            border: THIN_BORDER,
+          };
+        } else if (firstVal !== undefined && firstVal !== '') {
+          const isNumeric = cell.t === 'n' || typeof cell.v === 'number';
+          const statusStyle = ExcelWorkbookBuilder.getStatusStyle(cell.v);
+          const zebra = r % 2 === 0 ? 'F8FAFC' : 'FFFFFF';
+          cell.s = {
+            fill: statusStyle?.fill || { fgColor: { rgb: zebra } },
+            font:
+              statusStyle?.font || {
+                name: 'Calibri',
+                sz: 10,
+                bold: c === 0,
+                color: { rgb: c === 0 ? '1E293B' : '334155' },
+              },
+            alignment: {
+              horizontal: isNumeric ? 'right' : statusStyle ? 'center' : 'left',
+              vertical: 'center',
+              wrapText: true,
+            },
+            border: THIN_BORDER,
+          };
+          if (isNumeric) {
+            cell.z = '#,##0.00';
+          }
+        }
+      }
+    }
+    ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+  }
+
+  /**
+   * Applies rich color headers, zebra rows, borders, currency formats,
+   * bold totals row, and status pills to any tabular worksheet.
+   */
+  private static applyTableTheme(
+    ws: XLSX.WorkSheet,
+    headerRgb: string,
+    zebraRgb: string
+  ): void {
+    if (!ws['!ref']) return;
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    ws['!rows'] = [];
+
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const firstVal = ws[XLSX.utils.encode_cell({ r, c: 0 })]?.v;
+      const secondVal = ws[XLSX.utils.encode_cell({ r, c: 1 })]?.v;
+      const isHeader = r === 0;
+      const isSubBanner =
+        typeof firstVal === 'string' &&
+        (firstVal.includes('OPTIMIZED SETTLEMENT PLAN') ||
+          firstVal.includes('SUGGESTED SETTLEMENT'));
+      const isTotal =
+        typeof firstVal === 'string' &&
+        (firstVal.toUpperCase() === 'TOTALS' ||
+          firstVal.toUpperCase().startsWith('TOTAL ')) ||
+        (typeof secondVal === 'string' && secondVal.toUpperCase().startsWith('TOTAL '));
+
+      ws['!rows'][r] = { hpt: isHeader ? 28 : isSubBanner ? 24 : isTotal ? 22 : 20 };
+
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) continue;
+        const cell = ws[ref];
+        const isNumeric = cell.t === 'n' || typeof cell.v === 'number';
+
+        if (isHeader) {
+          cell.s = {
+            fill: { fgColor: { rgb: headerRgb } },
+            font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+            border: THIN_BORDER,
+          };
+        } else if (isSubBanner) {
+          cell.s = {
+            fill: { fgColor: { rgb: '0F766E' } },
+            font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'left', vertical: 'center' },
+            border: THIN_BORDER,
+          };
+        } else if (isTotal) {
+          cell.s = {
+            fill: { fgColor: { rgb: 'DBEAFE' } },
+            font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: '1E3A5F' } },
+            alignment: { horizontal: isNumeric ? 'right' : 'left', vertical: 'center' },
+            border: TOTAL_BORDER,
+          };
+          if (isNumeric) {
+            cell.z = '#,##0.00';
+          }
+        } else {
+          const statusStyle = ExcelWorkbookBuilder.getStatusStyle(cell.v);
+          const bg = r % 2 === 0 ? zebraRgb : 'FFFFFF';
+          cell.s = {
+            fill: statusStyle?.fill || { fgColor: { rgb: bg } },
+            font:
+              statusStyle?.font || {
+                name: 'Calibri',
+                sz: 10,
+                bold: false,
+                color: { rgb: '1E293B' },
+              },
+            alignment: {
+              horizontal: isNumeric ? 'right' : statusStyle ? 'center' : 'left',
+              vertical: 'center',
+              wrapText: true,
+            },
+            border: THIN_BORDER,
+          };
+          if (isNumeric) {
+            cell.z = '#,##0.00';
+          }
+        }
+      }
+    }
   }
 }
