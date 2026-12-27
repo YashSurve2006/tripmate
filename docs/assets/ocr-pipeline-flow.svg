@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="590" viewBox="0 0 840 590" role="img" aria-labelledby="title desc">
+  <title id="title">Smart Bill Scanner On-Device OCR Pipeline</title>
+  <desc id="desc">Four capture inputs feed into native image quality analysis, bundled Google ML Kit text recognition, spatial row reconstruction with 16-field Indian receipt parsing, review and explicit member splitting, and an atomic SQLite v4 transaction.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#160B37"/>
+      <stop offset="1" stop-color="#24104D"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="violetGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#7C3AED"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5EEAD4"/>
+    </marker>
+    <marker id="arrowViolet" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#A78BFA"/>
+    </marker>
+  </defs>
+
+  <rect width="840" height="590" rx="24" fill="#111019"/>
+  <text x="420" y="42" text-anchor="middle" fill="#F8FAFC" font-family="Arial,sans-serif" font-size="24" font-weight="700">Smart Bill Scanner — On-Device OCR Pipeline</text>
+  <text x="420" y="66" text-anchor="middle" fill="#5EEAD4" font-family="Arial,sans-serif" font-size="13" font-weight="600">100% Offline • Bundled Google ML Kit • Zero Cloud APIs</text>
+
+  <!-- Row 1: 4 Capture Sources -->
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="30" y="88" width="182" height="62" rx="12" fill="url(#bg)" stroke="#5EEAD4" stroke-width="1.5"/>
+    <text x="121" y="114" fill="#FFFFFF" font-size="13" font-weight="700">Smart Auto-Scan</text>
+    <text x="121" y="134" fill="#99F6E4" font-size="11">Edge detection &amp; crop</text>
+
+    <rect x="229" y="88" width="182" height="62" rx="12" fill="url(#bg)" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="320" y="114" fill="#FFFFFF" font-size="13" font-weight="700">Live Camera</text>
+    <text x="320" y="134" fill="#DDD6FE" font-size="11">Flash · Guide · Rotate</text>
+
+    <rect x="428" y="88" width="182" height="62" rx="12" fill="url(#bg)" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="519" y="114" fill="#FFFFFF" font-size="13" font-weight="700">Gallery Upload</text>
+    <text x="519" y="134" fill="#BFDBFE" font-size="11">JPEG · JPG · PNG · WebP</text>
+
+    <rect x="627" y="88" width="183" height="62" rx="12" fill="url(#bg)" stroke="#F87171" stroke-width="1.5"/>
+    <text x="718" y="114" fill="#FFFFFF" font-size="13" font-weight="700">PDF Receipt</text>
+    <text x="718" y="134" fill="#FECACA" font-size="11">PdfRenderer (3 pages)</text>
+  </g>
+
+  <!-- Converging arrows to Stage 2 -->
+  <g stroke="#5EEAD4" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M121 150 V168 H420 V184"/>
+    <path d="M320 150 V168 H420"/>
+    <path d="M519 150 V168 H420"/>
+    <path d="M718 150 V168 H420"/>
+  </g>
+
+  <!-- Row 2: Preprocessing + Native ML Kit -->
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="60" y="186" width="340" height="72" rx="14" fill="url(#bg)" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="230" y="210" fill="#C4B5FD" font-size="11" font-weight="700">NATIVE PREPROCESSING (KOTLIN)</text>
+    <text x="230" y="232" fill="#FFFFFF" font-size="15" font-weight="700">Quality Check &amp; Enhancement</text>
+    <text x="230" y="249" fill="#CBD5E1" font-size="11">Blur · Brightness · Contrast · EXIF · Original Kept</text>
+
+    <line x1="400" y1="222" x2="438" y2="222" stroke="#5EEAD4" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+    <rect x="440" y="186" width="340" height="72" rx="14" fill="url(#tealGrad)"/>
+    <text x="610" y="210" fill="#CCFBF1" font-size="11" font-weight="700">ON-DEVICE ENGINE (~0.5s)</text>
+    <text x="610" y="232" fill="#FFFFFF" font-size="15" font-weight="700">Google ML Kit Text Recognition</text>
+    <text x="610" y="249" fill="#E0F2FE" font-size="11">Blocks · Lines · Elements · Bounding Boxes</text>
+  </g>
+
+  <!-- Arrow down -->
+  <line x1="610" y1="258" x2="610" y2="278" stroke="#A78BFA" stroke-width="2.5"/>
+  <path d="M610 278 H420 V294" stroke="#A78BFA" stroke-width="2.5" fill="none" marker-end="url(#arrowViolet)"/>
+
+  <!-- Row 3: Intelligent Parser -->
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="85" y="296" width="670" height="82" rx="16" fill="url(#violetGrad)"/>
+    <text x="420" y="320" fill="#EDE9FE" font-size="11" font-weight="700">INTELLIGENT INDIAN RECEIPT PARSER (TYPESCRIPT)</text>
+    <text x="420" y="343" fill="#FFFFFF" font-size="17" font-weight="700">Spatial Row Reconstruction • 16 Extracted Fields • Confidence Badges</text>
+    <text x="420" y="364" fill="#E0E7FF" font-size="11.5">Merchant · Total · Subtotal · CGST/SGST/IGST · Service Charge · Discount · Date/Time · Invoice # · Items</text>
+  </g>
+
+  <!-- Arrow down -->
+  <line x1="420" y1="378" x2="420" y2="404" stroke="#A78BFA" stroke-width="2.5" marker-end="url(#arrowViolet)"/>
+
+  <!-- Row 4: Review & Split -->
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="60" y="406" width="224" height="68" rx="12" fill="url(#bg)" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="172" y="432" fill="#FFFFFF" font-size="14" font-weight="700">Review &amp; Edit</text>
+    <text x="172" y="452" fill="#BFDBFE" font-size="11">Pinch-zoom · Verify totals</text>
+
+    <line x1="284" y1="440" x2="306" y2="440" stroke="#5EEAD4" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="308" y="406" width="224" height="68" rx="12" fill="url(#bg)" stroke="#A78BFA" stroke-width="1.5"/>
+    <text x="420" y="432" fill="#FFFFFF" font-size="14" font-weight="700">Group &amp; Members</text>
+    <text x="420" y="452" fill="#DDD6FE" font-size="11">Explicit multi-select · Payer</text>
+
+    <line x1="532" y1="440" x2="554" y2="440" stroke="#5EEAD4" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="556" y="406" width="224" height="68" rx="12" fill="url(#bg)" stroke="#34D399" stroke-width="1.5"/>
+    <text x="668" y="432" fill="#FFFFFF" font-size="14" font-weight="700">Exact Paise Split</text>
+    <text x="668" y="452" fill="#A7F3D0" font-size="11">Equal or Custom · Zero drift</text>
+  </g>
+
+  <!-- Arrow down to final commit -->
+  <line x1="668" y1="474" x2="668" y2="492" stroke="#34D399" stroke-width="2.5"/>
+  <path d="M668 492 H420 V506" stroke="#34D399" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Row 5: Atomic SQLite v4 -->
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="115" y="508" width="610" height="62" rx="14" fill="#064E3B" stroke="#34D399" stroke-width="1.8"/>
+    <text x="420" y="534" fill="#A7F3D0" font-size="11" font-weight="700">ATOMIC SQLITE v4 TRANSACTION</text>
+    <text x="420" y="555" fill="#FFFFFF" font-size="15.5" font-weight="700">Saves Expense · Splits · Line Items · Original Receipt → Updates Balances &amp; Dashboard</text>
+  </g>
+</svg>

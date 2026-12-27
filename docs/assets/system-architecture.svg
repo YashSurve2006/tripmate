@@ -1,16 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="700" viewBox="0 0 760 700" role="img" aria-labelledby="title desc">
-<title id="title">TripMate system architecture</title><desc id="desc">Mobile UI connects to the theme engine, Excel generator, local SQLite, and shared finance core. The shared core contains paise math and debt simplification. An optional backend API uses Prisma and PostgreSQL.</desc>
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#160B37"/><stop offset="1" stop-color="#24104D"/></linearGradient><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#A78BFA"/></marker></defs>
-<rect width="760" height="700" rx="24" fill="#111019"/><text x="380" y="43" text-anchor="middle" fill="#F8FAFC" font-family="Arial,sans-serif" font-size="25" font-weight="700">TripMate System Architecture</text>
-<g font-family="Arial,sans-serif"><rect x="35" y="65" width="690" height="295" rx="18" fill="#19142A" stroke="#8B5CF6" stroke-width="1.5"/><text x="60" y="94" fill="#C4B5FD" font-size="16" font-weight="700">MOBILE APP • EXPO / REACT NATIVE</text>
-<rect x="70" y="116" width="620" height="58" rx="12" fill="#6D28D9"/><text x="380" y="151" text-anchor="middle" fill="#FFFFFF" font-size="19" font-weight="700">UI Screens &amp; Components</text>
-<g stroke="#A78BFA" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M380 174 V196 H180 V215"/><path d="M380 196 H580 V215"/><path d="M380 196 V286"/></g>
-<rect x="60" y="215" width="240" height="57" rx="11" fill="url(#bg)" stroke="#A78BFA"/><text x="180" y="238" text-anchor="middle" fill="#EDE9FE" font-size="14" font-weight="600">Theme Engine</text><text x="180" y="257" text-anchor="middle" fill="#C4B5FD" font-size="12">Light / Dark / OLED</text>
-<rect x="460" y="215" width="240" height="57" rx="11" fill="url(#bg)" stroke="#A78BFA"/><text x="580" y="238" text-anchor="middle" fill="#EDE9FE" font-size="14" font-weight="600">Excel Export</text><text x="580" y="257" text-anchor="middle" fill="#C4B5FD" font-size="12">10-sheet workbook</text>
-<rect x="160" y="286" width="440" height="52" rx="11" fill="#21133E" stroke="#A78BFA"/><text x="380" y="308" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="600">Local SQLite</text><text x="380" y="326" text-anchor="middle" fill="#C4B5FD" font-size="12">Database &amp; migrations</text>
-<rect x="35" y="390" width="690" height="142" rx="18" fill="#19142A" stroke="#34D399" stroke-width="1.5"/><text x="60" y="419" fill="#A7F3D0" font-size="16" font-weight="700">SHARED FINANCE CORE • TYPESCRIPT</text>
-<rect x="60" y="438" width="300" height="70" rx="12" fill="#064E3B" stroke="#34D399"/><text x="210" y="466" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="600">Paise Math</text><text x="210" y="488" text-anchor="middle" fill="#A7F3D0" font-size="12">Exact minor-unit arithmetic</text>
-<rect x="400" y="438" width="300" height="70" rx="12" fill="#064E3B" stroke="#34D399"/><text x="550" y="466" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="600">Debt Simplifier</text><text x="550" y="488" text-anchor="middle" fill="#A7F3D0" font-size="12">Zero-sum settlement logic</text>
-<path d="M380 360 V390" stroke="#A78BFA" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow)" fill="none"/>
-<rect x="35" y="560" width="690" height="105" rx="18" fill="#19142A" stroke="#64748B" stroke-width="1.5"/><text x="60" y="589" fill="#CBD5E1" font-size="16" font-weight="700">OPTIONAL BACKEND</text><rect x="60" y="604" width="640" height="43" rx="10" fill="#272536" stroke="#64748B"/><text x="380" y="631" text-anchor="middle" fill="#F8FAFC" font-size="16">API → Prisma ORM → PostgreSQL</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="720" viewBox="0 0 840 720" role="img" aria-labelledby="title desc">
+  <title id="title">TripMate v1.4.0 system architecture</title>
+  <desc id="desc">Mobile UI connects to the Theme Engine, Native Google ML Kit OCR module, One-Click UPI Pay launcher, Excel export engine, and local SQLite Schema v4 database. Shared TypeScript finance core provides exact paise math and greedy debt simplification. Optional backend API uses Prisma and PostgreSQL.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#160B37"/>
+      <stop offset="1" stop-color="#24104D"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrowTeal" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#5EEAD4"/>
+    </marker>
+  </defs>
+
+  <rect width="840" height="720" rx="24" fill="#111019"/>
+  <text x="420" y="42" text-anchor="middle" fill="#F8FAFC" font-family="Arial,sans-serif" font-size="25" font-weight="700">TripMate v1.4.0 System Architecture</text>
+
+  <g font-family="Arial,sans-serif">
+    <!-- Mobile App Box -->
+    <rect x="35" y="64" width="770" height="330" rx="18" fill="#19142A" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="60" y="92" fill="#C4B5FD" font-size="14.5" font-weight="700">MOBILE APP • EXPO SDK 58 / REACT NATIVE 0.88 • HERMES NEW ARCH</text>
+
+    <rect x="65" y="110" width="710" height="54" rx="12" fill="#6D28D9"/>
+    <text x="420" y="143" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">UI Screens &amp; Motion Components (Light &amp; Slate Blue Dark Theme)</text>
+
+    <g stroke="#A78BFA" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M220 164 V196"/>
+      <path d="M420 164 V196"/>
+      <path d="M620 164 V196"/>
+    </g>
+
+    <!-- 3 Subsystem Cards -->
+    <rect x="65" y="198" width="224" height="74" rx="11" fill="url(#tealGrad)"/>
+    <text x="177" y="224" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">ML Kit OCR Module</text>
+    <text x="177" y="244" text-anchor="middle" fill="#E0F2FE" font-size="11">Kotlin · Document Scanner</text>
+    <text x="177" y="260" text-anchor="middle" fill="#CCFBF1" font-size="10.5">CameraX · PdfRenderer · Parser</text>
+
+    <rect x="308" y="198" width="224" height="74" rx="11" fill="url(#bg)" stroke="#60A5FA" stroke-width="1.4"/>
+    <text x="420" y="224" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">One-Click UPI &amp; Sharing</text>
+    <text x="420" y="244" text-anchor="middle" fill="#BFDBFE" font-size="11">GPay · PhonePe · Paytm · BHIM</text>
+    <text x="420" y="260" text-anchor="middle" fill="#93C5FD" font-size="10.5">Android 16 &lt;queries&gt; · wa.me</text>
+
+    <rect x="551" y="198" width="224" height="74" rx="11" fill="url(#bg)" stroke="#A78BFA" stroke-width="1.4"/>
+    <text x="663" y="224" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">10-Sheet Excel Export</text>
+    <text x="663" y="244" text-anchor="middle" fill="#DDD6FE" font-size="11">xlsx-js-style · =SUM() formulas</text>
+    <text x="663" y="260" text-anchor="middle" fill="#C4B5FD" font-size="10.5">JSON Backup &amp; Merge Restore</text>
+
+    <g stroke="#5EEAD4" stroke-width="2" fill="none" marker-end="url(#arrowTeal)">
+      <path d="M177 272 V304 H300"/>
+      <path d="M420 272 V302"/>
+      <path d="M663 272 V304 H540"/>
+    </g>
+
+    <rect x="130" y="304" width="580" height="68" rx="12" fill="#21133E" stroke="#A78BFA" stroke-width="1.5"/>
+    <text x="420" y="331" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">Local SQLite Database (Schema v4 • WAL Mode)</text>
+    <text x="420" y="352" text-anchor="middle" fill="#C4B5FD" font-size="11.5">Expenses · OCR Metadata · Line Items · Splits · Settlements · Receipts Vault</text>
+
+    <!-- Dashed link to Shared Core -->
+    <path d="M420 394 V422" stroke="#A78BFA" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow)" fill="none"/>
+
+    <!-- Shared Finance Core -->
+    <rect x="35" y="424" width="770" height="142" rx="18" fill="#19142A" stroke="#34D399" stroke-width="1.5"/>
+    <text x="60" y="452" fill="#A7F3D0" font-size="14.5" font-weight="700">SHARED FINANCE CORE • TYPESCRIPT (201/201 EXECUTED TESTS PASSING)</text>
+
+    <rect x="65" y="472" width="340" height="72" rx="12" fill="#064E3B" stroke="#34D399"/>
+    <text x="235" y="501" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">Exact Paise Math Engine</text>
+    <text x="235" y="523" text-anchor="middle" fill="#A7F3D0" font-size="12">Equal · Custom · Percentage · Zero float drift</text>
+
+    <rect x="435" y="472" width="340" height="72" rx="12" fill="#064E3B" stroke="#34D399"/>
+    <text x="605" y="501" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">Greedy Debt Simplifier</text>
+    <text x="605" y="523" text-anchor="middle" fill="#A7F3D0" font-size="12">Zero-sum invariant · Debt reservation</text>
+
+    <!-- Optional Backend -->
+    <rect x="35" y="592" width="770" height="100" rx="18" fill="#19142A" stroke="#64748B" stroke-width="1.5"/>
+    <text x="60" y="620" fill="#CBD5E1" font-size="14.5" font-weight="700">OPTIONAL BACKEND (NOT REQUIRED FOR OFFLINE ANDROID)</text>
+    <rect x="65" y="634" width="710" height="42" rx="10" fill="#272536" stroke="#64748B"/>
+    <text x="420" y="661" text-anchor="middle" fill="#F8FAFC" font-size="15.5">Node / Express REST API  →  Prisma ORM  →  PostgreSQL</text>
+  </g>
+</svg>

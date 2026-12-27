@@ -1,14 +1,8 @@
 <div align="center">
 
-<img src="./docs/assets/logo.png" alt="TripMate Logo" width="120" style="border-radius: 28px;" />
+<img src="./docs/assets/hero-banner.png" alt="TripMate v1.4.0 — Smart Bill Scanner (On-Device ML Kit OCR), Exact Paise Splits & One-Click UPI Pay" width="100%" />
 
-# TripMate
-
-### Shared Expenses & Epic Trips, Perfectly Sorted ✨
-
-**100% Offline SQLite • Zero Rounding Errors • Minor-Unit Paise Precision**
-
-<br/>
+<br/><br/>
 
 [![GitHub Release](https://img.shields.io/github/v/release/YashSurve2006/tripmate?style=for-the-badge&color=7C3AED&labelColor=1E1B4B&logo=github)](https://github.com/YashSurve2006/tripmate/releases/tag/v1.4.0)
 [![Download APK](https://img.shields.io/badge/Download_APK-v1.4.0-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=064E3B)](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk)
@@ -25,13 +19,19 @@
 [![Android](https://img.shields.io/badge/Android-API_24+-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com)
 [![Hermes](https://img.shields.io/badge/Hermes-AOT_Compiled-E8272E?style=flat-square&logo=javascript&logoColor=white)](https://hermesengine.dev)
 
+<p>
+  <strong>Shared expenses &amp; epic trips, perfectly sorted.</strong><br/>
+  100% Offline SQLite · Bundled On-Device OCR · Zero Rounding Errors · Minor-Unit Paise Precision
+</p>
+
 </div>
 
 ---
 
 ## 📥 Download & Release
 
-The production Android APK is built, tested, and available directly from GitHub Releases. **Updates cleanly in-place over `v1.3.0`, `v1.2.0`, and `v1.1.0` with zero data loss.**
+The standalone universal Android APK is compiled, R8-minified, tested, and ready from GitHub Releases.  
+**Updates cleanly in-place over `v1.3.0`, `v1.2.0`, and `v1.1.0` with zero data loss.**
 
 | Item | Details |
 |:---|:---|
@@ -39,77 +39,54 @@ The production Android APK is built, tested, and available directly from GitHub 
 | 🚀 **Direct Download** | [**`TripMate-release.apk` (161.9 MB)**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) |
 | 🔐 **SHA-256 Checksum** | `940B4C388E508DE3AC95ED8DB8C14EBBA87A6082489E1D18794A8631D65E4513` |
 | 🔑 **Signer Cert SHA-256** | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` |
-| 📱 **Target OS** | Android 7.0+ (API 24–36) • `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
-| 🔒 **Privacy Guarantee** | 100% Offline • Bundled On-Device ML Kit OCR • Zero tracking |
+| 📱 **Target OS & ABIs** | Android 7.0+ (API 24–36) · `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
+| 🔒 **Privacy Guarantee** | 100% Offline · Bundled On-Device ML Kit OCR · Zero tracking |
 
-### ⚡ Quick Install or Safe In-Place Update on Phone
-1. Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) on your Android device.
-2. If prompted, enable **Install Unknown Apps** in Android settings for your browser or file manager.
-3. Tap the APK to install — existing users see **"Update"** and keep all SQLite groups, expenses, balances, and attached receipts intact (non-destructive migration `v3 → v4`).
+> **Quick Install / Safe Update:** Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) → allow *Install Unknown Apps* if prompted → tap to install. Existing users see **"Update"** and keep all SQLite groups, expenses, balances, and attached receipts intact (non-destructive migration `v3 → v4`).
 
 ---
 
-## 📱 App Screenshots
+## ✨ New in `v1.4.0` — Smart Bill Scanner & One-Click UPI Pay
 
 <div align="center">
 
 <table>
   <tr>
-    <td align="center">
-      <a href="./docs/screenshots/01_dashboard.jpg">
-        <img src="./docs/screenshots/01_dashboard.jpg" width="230" alt="Dashboard" />
+    <td align="center" width="25%">
+      <a href="./docs/screenshots/07_smart_bill_scanner.jpg">
+        <img src="./docs/screenshots/07_smart_bill_scanner.jpg" width="195" alt="Smart Bill Scanner Hub" />
       </a>
       <br />
-      <b>Live Dashboard</b>
+      <b>Smart Bill Scanner</b>
       <br />
-      <sub>Filters · Spending KPIs · Budget ring</sub>
+      <sub>Auto-scan · Camera · Gallery · PDF</sub>
     </td>
-    <td align="center">
-      <a href="./docs/screenshots/02_group_details.jpg">
-        <img src="./docs/screenshots/02_group_details.jpg" width="230" alt="Group Details" />
+    <td align="center" width="25%">
+      <a href="./docs/screenshots/08_camera_ocr_scan.jpg">
+        <img src="./docs/screenshots/08_camera_ocr_scan.jpg" width="195" alt="Live Camera OCR Scan" />
       </a>
       <br />
-      <b>Group Hub</b>
+      <b>Live Camera OCR</b>
       <br />
-      <sub>2×2 action grid · Balances · Excel export</sub>
+      <sub>Flash · Framing guide · Rotate</sub>
     </td>
-    <td align="center">
-      <a href="./docs/screenshots/03_documents_vault.jpg">
-        <img src="./docs/screenshots/03_documents_vault.jpg" width="230" alt="Documents Vault" />
+    <td align="center" width="25%">
+      <a href="./docs/screenshots/09_ocr_review_split.jpg">
+        <img src="./docs/screenshots/09_ocr_review_split.jpg" width="195" alt="OCR Review and Exact Split" />
       </a>
       <br />
-      <b>Bills & Docs Vault</b>
+      <b>Review &amp; Exact Split</b>
       <br />
-      <sub>Camera · Gallery · PDF attachments</sub>
+      <sub>Confidence badges · Multi-select</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="./docs/screenshots/04_add_expense.jpg">
-        <img src="./docs/screenshots/04_add_expense.jpg" width="230" alt="Add Expense" />
+    <td align="center" width="25%">
+      <a href="./docs/screenshots/10_upi_pay_settlement.jpg">
+        <img src="./docs/screenshots/10_upi_pay_settlement.jpg" width="195" alt="One-Click UPI Pay" />
       </a>
       <br />
-      <b>Add Expense</b>
+      <b>One-Click UPI Pay</b>
       <br />
-      <sub>Unified currency input · Exact paise splits</sub>
-    </td>
-    <td align="center">
-      <a href="./docs/screenshots/05_insights_analytics.jpg">
-        <img src="./docs/screenshots/05_insights_analytics.jpg" width="230" alt="Analytics" />
-      </a>
-      <br />
-      <b>Analytics & Insights</b>
-      <br />
-      <sub>Category breakdowns · Debt flow graphs</sub>
-    </td>
-    <td align="center">
-      <a href="./docs/screenshots/06_dark_mode_profile.jpg">
-        <img src="./docs/screenshots/06_dark_mode_profile.jpg" width="230" alt="Dark Mode Profile" />
-      </a>
-      <br />
-      <b>Dark Mode & Profile</b>
-      <br />
-      <sub>OLED theme · UPI ID · Local DB status</sub>
+      <sub>GPay · PhonePe · Paytm · BHIM</sub>
     </td>
   </tr>
 </table>
@@ -118,55 +95,110 @@ The production Android APK is built, tested, and available directly from GitHub 
 
 ---
 
-## ⚡ Core Features
+## 📱 Complete App Showcase
 
-- **Smart AI Bill Scanner (On-Device Google ML Kit OCR)**: 100% offline receipt scanning powered by bundled `com.google.mlkit:text-recognition:16.0.1` + Google Play Services **ML Kit Document Scanner** (`edge detection`, perspective crop & shadow removal). Capture via live camera (`expo-camera` with flash & rotate), Gallery (`JPEG/PNG/WebP`), or digital **PDF invoices** (offline Android `PdfRenderer` up to 3 pages).
-- **Intelligent Indian Receipt Parser**: Spatial bounding-box row reconstruction extracting **16 fields** — Merchant, Grand Total (with ambiguity warning & ranked candidates), Subtotal, GST, CGST, SGST, IGST, Service Charge, Discount, Round Off, Date (`DD/MM/YYYY`, `DD-MM-YYYY`, `DD Mon YYYY`), Time (12h/24h), Invoice #, Currency (`₹`/`INR`/`Rs.`), GSTIN, Payment Method (`UPI`/`CARD`/`CASH`), and individual line items — with field-level confidence badges (`High`, `Verify`, `Low`, `Not found`) and arithmetic cross-verification.
-- **Seamless Scan → Split → Save Flow**: Review & edit extracted values, pinch-to-zoom the preserved original receipt stored in `documentDirectory/receipts/`, select a real SQLite group, explicitly multi-select **only** participating members (no auto-select all), split equally or custom in exact integer paise, confirm, and persist atomically into SQLite v4.
-- **100% Offline SQLite (Schema v4)**: Zero cloud sync required. Non-destructive versioned `PRAGMA user_version` migrations with 14 additive OCR columns + `expense_line_items` table, `WAL` mode, foreign keys, and 18+ indexes.
-- **One-Tap JSON Backup & Restore**: Export a full snapshot of your SQLite database as `.json` (including scanned OCR metadata and line items) and safely merge-restore it anytime without deleting existing records.
-- **Exact Minor-Unit Math**: Calculates every transaction in integer **paise** to eliminate floating-point drift.
-- **Full Expense CRUD & Splitting**: Create, **edit**, and delete expenses with Equal or Custom exact-paise allocations, live remaining indicators, and zero-share member exclusion.
-- **Partial Settlements & Enhanced One-Click UPI Pay**: Pay debts incrementally (custom amounts or 25% / 50% / 75% / Full) with Instant or Request-Confirmation modes, debt reservation, Android 11–16 `<queries>` intent visibility, and one-tap **`upi://pay`** deep-linking to GPay, PhonePe, Paytm, or BHIM directly from **Expense Breakdown**, per-member split pills, **Group Balances (`Pay / UPI`)**, and Home's **Quick Settle via UPI** card.
-- **Two-Way Bills & Receipts Vault**: Attach bills directly inside Expense Details or from the group Documents tab (Camera / Gallery / PDF), jump between Bills and Expenses both ways, and safely preserve unlinked files.
-- **Interactive Insights & Analytics**: Date-range (`7 Days` / `This Month` / `Last Month` / `All Time`) and group filters, gradient hero KPIs, tap-to-inspect Spending Trend bar chart, stacked Category Distribution chart, Spend by Group comparison, and Top Contributors leaderboard.
-- **Styled 10-Sheet Excel Export (`xlsx-js-style`)**: Export executive-ready `.xlsx` workbooks with colored sheet headers, zebra rows, crisp borders, currency formatting, bold `=SUM()` totals, and color-coded status pills.
-- **Slate Blue Dark Theme & Glassmorphism**: Balanced mid-dark Slate Blue palette, frosted `GlassCard` surfaces, floating glass pill tab bar, drifting ambient hero orbs, and iOS-style fluid spring animations.
-- **Safe Group Management**: Live search & category filters across Groups and Expenses, manual member management & archival, one-tap **Clear Bills & Expenses**, and **Delete Group** with safe cascade cleanup.
-- **Direct WhatsApp Reminders**: Direct `https://wa.me/` deep-linking with international phone number normalization (e.g. `+91 88507 06982` → `918850706982`) and dynamic, pre-filled split and settlement messages.
-- **Smart Settle-Up**: Greedy debt simplification reduces complex group debts into the fewest possible bilateral transfers.
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/01_dashboard.jpg">
+        <img src="./docs/screenshots/01_dashboard.jpg" width="225" alt="Live Dashboard" />
+      </a>
+      <br />
+      <b>Live Dashboard</b>
+      <br />
+      <sub>Date filters · Spending KPIs · Budget ring</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/02_group_details.jpg">
+        <img src="./docs/screenshots/02_group_details.jpg" width="225" alt="Group Hub" />
+      </a>
+      <br />
+      <b>Group Hub</b>
+      <br />
+      <sub>2×2 action grid · Balances · Excel export</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/03_documents_vault.jpg">
+        <img src="./docs/screenshots/03_documents_vault.jpg" width="225" alt="Bills and Documents Vault" />
+      </a>
+      <br />
+      <b>Bills &amp; Docs Vault</b>
+      <br />
+      <sub>Camera · Gallery · PDF attachments</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/04_add_expense.jpg">
+        <img src="./docs/screenshots/04_add_expense.jpg" width="225" alt="Add Expense" />
+      </a>
+      <br />
+      <b>Add Expense</b>
+      <br />
+      <sub>Unified ₹ input · Exact paise splits</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/05_insights_analytics.jpg">
+        <img src="./docs/screenshots/05_insights_analytics.jpg" width="225" alt="Analytics and Insights" />
+      </a>
+      <br />
+      <b>Analytics &amp; Insights</b>
+      <br />
+      <sub>Category breakdowns · Trend charts</sub>
+    </td>
+    <td align="center" width="33%">
+      <a href="./docs/screenshots/06_dark_mode_profile.jpg">
+        <img src="./docs/screenshots/06_dark_mode_profile.jpg" width="225" alt="Dark Mode and Profile" />
+      </a>
+      <br />
+      <b>Dark Mode &amp; Profile</b>
+      <br />
+      <sub>Slate Blue theme · UPI ID · JSON backup</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
 
 ---
 
-## 🧾 Smart Bill Scanner (On-Device OCR)
+## ⚡ Feature Highlights
 
-```text
-Home Dashboard → Smart Bill Scanner
-  ├── Smart Auto-Scan (ML Kit Document Scanner: edge detection & perspective crop)
-  ├── Live Camera Capture (expo-camera preview, flash toggle, rotate)
-  ├── Upload from Gallery (JPEG / JPG / PNG / WebP)
-  └── Import PDF Receipt (offline Android PdfRenderer → ML Kit OCR)
-        ↓
-Native Image Quality Check (blur, lighting, contrast, resolution) + Enhancement
-        ↓
-Bundled Google ML Kit Text Recognition (100% offline, ~0.5s on device)
-        ↓
-Spatial Row Reconstruction & Intelligent Receipt Parser (16 fields + confidence)
-        ↓
-Review & Edit (pinch-to-zoom original bill, multi-total picker, line items)
-        ↓
-Group Selector → Explicit Member Multi-Select → Payer & Category → Equal/Custom Split
-        ↓
-Final Confirmation → Atomic SQLite v4 Transaction (balances, history & dashboard updated)
-```
+| Category | Capabilities |
+|:---|:---|
+| 🧾 **Smart Bill Scanner (OCR)** | Bundled **Google ML Kit Text Recognition (`16.0.1`)** + **Document Scanner (`16.0.0`)** edge detection, live `expo-camera`, Gallery (`JPEG/PNG/WebP`), and offline PDF OCR (`PdfRenderer`, up to 3 pages) |
+| 🧠 **Intelligent Receipt Parser** | Spatial bounding-box row reconstruction across left/right columns, **16 extracted fields**, ambiguity warnings with multi-total picker, field confidence pills (`High` / `Verify` / `Low` / `Not found`), and arithmetic cross-verification |
+| 🗄️ **Offline SQLite v4** | 100% local `expo-sqlite` with `WAL` mode, foreign keys, versioned `PRAGMA user_version` migrations, 14 additive OCR columns, `expense_line_items` table, and one-tap **JSON Backup & Restore** |
+| 🧮 **Exact Paise Math** | Every transaction calculated in integer **paise** (zero IEEE-754 float drift) with **Equal**, **Custom Amount**, and **₹0 non-payer** splits plus greedy `simplifyDebts()` minimal transfers |
+| 💸 **One-Click UPI Pay** | Deep-links into **Google Pay, PhonePe, Paytm, BHIM**, or any UPI app directly from **Expense Breakdown (`UPI Pay`)**, per-member split pills, **Group Balances (`Pay / UPI`)**, and Home's **Quick Settle via UPI** card |
+| 📊 **10-Sheet Excel Export** | Styled OpenXML `.xlsx` workbooks (`xlsx-js-style`) with colored headers, merged Executive Summary banner, zebra rows, `#,##0.00` formatting, bold `=SUM()` formulas, and status pills |
+| 💬 **WhatsApp Reminders** | Official `wa.me/` deep-linking with E.164 phone normalization (`+91 88507 06982` → `918850706982`) and dynamic pre-filled expense split & settlement reminder messages |
+| 🎨 **Premium UX & Themes** | Balanced Slate Blue dark theme (`#192231` / `#222E42` / `#60A5FA`), crisp Light mode, frosted `GlassCard` surfaces, floating pill tab bar, spring animations, shimmer glow, and glass toasts |
+| 🛡️ **Safe Group Management** | Manual member management & archival, live search & category filters, two-way Bills ↔ Expenses linking, **Clear Bills & Expenses**, and atomic cascading **Delete Group** |
+
+---
+
+## 🧾 On-Device OCR Pipeline
+
+<div align="center">
+
+<img src="./docs/assets/ocr-pipeline-flow.svg" alt="Smart Bill Scanner on-device OCR pipeline from four capture sources through Kotlin preprocessing, bundled Google ML Kit text recognition, 16-field spatial receipt parsing, review and splitting, to an atomic SQLite v4 transaction." width="100%" />
+
+</div>
+
+### Extracted Receipt Fields & Smart Guardrails
+
+| Group | Fields Extracted | Noise & Trap Guards |
+|:---|:---|:---|
+| **Identity & Timing** | Merchant Name, Expense Title, Bill Date (`DD/MM/YYYY`, `DD-MM-YYYY`, `DD Mon YYYY`, ISO), Bill Time (12h & 24h), Invoice / Receipt # | Never confuses `GSTIN`, `PAN`, `FSSAI`, phone numbers, or header slogans with merchant or invoice # |
+| **Financial Breakdown** | Grand Total / Net Payable, Subtotal, GST / Tax, CGST, SGST, IGST, Service Charge, Discount, Round Off, Currency (`₹`/`INR`/`Rs.`) | Never picks `Cash Tendered`, `Change`, `You Saved`, `Total Qty`, `PIN` codes, or tax percentages (`2.5%`, `18%`) as the total |
+| **Context & Items** | Individual line items (name, qty, unit price, total), Payment Method (`UPI`/`CARD`/`CASH`), GSTIN, Auto-Suggested Category | Missing fields stay **empty** (`Not found`) — never invented; tolerates thermal decimal typos (`400.0e` → `400.00`) |
 
 ---
 
 ## 🧮 Paise-Precision & Settle-Up Engine
-
-TripMate stores all monetary values in integer minor units (**paise**), eliminating JavaScript floating-point errors.
-
-### Exact Paise Split Flow
 
 <div align="center">
 
@@ -174,9 +206,7 @@ TripMate stores all monetary values in integer minor units (**paise**), eliminat
 
 </div>
 
-### Settle-Up Debt Simplification
-
-The greedy `simplifyDebts()` algorithm simplifies multi-party debt networks:
+$$\text{Net Balance} = (\text{Total Paid} - \text{Fair Share}) + \text{Settlements Received} - \text{Settlements Paid}$$
 
 | Before Settlement | After One-Tap Settlement |
 |:---|:---|
@@ -185,38 +215,9 @@ The greedy `simplifyDebts()` algorithm simplifies multi-party debt networks:
 | 🔴 **Priya** owes Rahul: **₹600** | ✅ Transaction recorded to history |
 | **Sum of balances = ₹0** | ✅ Displays *"All Settled Up!"* when debts reach zero |
 
-$$\text{Net Balance} = (\text{Total Paid} - \text{Fair Share}) + \text{Settlements Received} - \text{Settlements Paid}$$
-
-### ⚖️ Custom Amount-Wise Expense Splitting
-
-TripMate supports both **Equal Split** and **Custom Amount Split** modes in the Add/Edit Expense workflow:
-- **Eligible Member List**: Displays every participant with currency-formatted numeric inputs.
-- **₹0 Non-Payer Support**: Tap **₹0** to exempt non-consuming members from an expense.
-- **Live Allocation Counters**: Real-time Allocated Total and Remaining balance calculations.
-- **Status Badges**:
-  - 🟢 `BALANCED` (Allocated matches total exactly — saving enabled)
-  - 🟡 `UNDER-ALLOCATED` (Remaining amount displayed)
-  - 🔴 `OVER-ALLOCATED` (Exceeded amount highlighted)
-- **Decimal Precision**: Accurate integer paise handling for amounts like ₹123.45 with zero float rounding errors.
-
-### 🛡️ Group Management & Financial Reset
-
-Accessible via the group header menu (`⋮`) and the Group Overview hub:
-- **Clear Bills & Expenses**: Clears all expenses, splits, payment records, settlements, and expense-linked receipt files. Retains the group, all members, and settings. Resets member balances to ₹0.00 instantly.
-- **Delete Group**: Safe SQLite transaction that cascades through all group-specific tables (`expenses`, `expense_splits`, `expense_payments`, `settlements`, `activities`, `group_documents`, `group_members`, and `groups`) while cleaning up physical receipt files from disk. Never deletes shared user profiles or data from other groups.
-
-### 💬 WhatsApp Integration & Smart Deep-Linking
-
-Send dynamic expense splits and settlement debt reminders straight into WhatsApp chats via official `wa.me` deep-linking:
-- **Phone Normalization**: Accepts raw formatted inputs (e.g. `+91 88507 06982`) and normalizes to E.164 without spaces or plus signs (`918850706982`). Automatically adds India `91` country code for 10-digit domestic numbers.
-- **Dynamic Pre-Filled Messages**: Fully dynamic messages generated with actual group names, expense titles, total bill amounts, payer names, and the recipient's individual fair share.
-- **Settlement Reminders**: Accessible from member profiles and the Balances tab to remind debtors with minimal transfers.
-
 ---
 
 ## 📊 10-Sheet Excel Export Engine
-
-TripMate generates native OpenXML spreadsheets via SheetJS (`xlsx`) without cloud servers:
 
 <div align="center">
 
@@ -224,18 +225,13 @@ TripMate generates native OpenXML spreadsheets via SheetJS (`xlsx`) without clou
 
 </div>
 
-| # | Sheet | Content |
-|:---:|:---|:---|
-| 1 | **Executive Summary** | Group totals, date range, budget variance, zero-sum verification |
-| 2 | **Expense Ledger** | Itemized expenses with real numeric cells and `=SUM()` formulas |
-| 3 | **Member Summary** | Total paid, fair share, repayments, net balances |
-| 4 | **Payment Records** | Multi-payer contribution breakdown |
-| 5 | **Split Details** | Exact paise allocation per participant |
-| 6 | **Settlement History** | Recorded debt settlements with timestamps |
-| 7 | **Outstanding Balances**| Minimal bilateral settlement recommendations |
-| 8 | **Category Analysis** | Spending distribution by category |
-| 9 | **Daily Spending** | Chronological daily burn rate |
-| 10 | **Receipts & Documents**| Document catalog with filenames and file sizes |
+| # | Sheet | Content | # | Sheet | Content |
+|:---:|:---|:---|:---:|:---|:---|
+| 1 | **Executive Summary** | Totals, date range, budget variance, zero-sum check | 6 | **Settlement History** | Recorded & pending repayments with timestamps |
+| 2 | **Expense Ledger** | Itemized bills with real numeric cells & `=SUM()` | 7 | **Outstanding Balances** | Minimal bilateral settlement transfers |
+| 3 | **Member Summary** | Total paid, fair share, repayments, net balance | 8 | **Category Analysis** | Spending share & averages by category |
+| 4 | **Payment Records** | Payer contribution breakdown | 9 | **Daily Spending** | Chronological daily burn rate & cumulative spend |
+| 5 | **Split Details** | Exact paise allocation per participant | 10 | **Receipts & Documents** | Bill vault index with filenames & sizes |
 
 ---
 
@@ -243,7 +239,7 @@ TripMate generates native OpenXML spreadsheets via SheetJS (`xlsx`) without clou
 
 <div align="center">
 
-<img src="./docs/assets/system-architecture.svg" alt="TripMate system architecture showing the Expo React Native mobile app, local SQLite, Excel export, shared paise and debt calculation core, and optional Prisma/PostgreSQL backend." width="100%" />
+<img src="./docs/assets/system-architecture.svg" alt="TripMate v1.4.0 system architecture showing Expo SDK 58 / React Native 0.88 mobile app, native Kotlin Google ML Kit OCR module, One-Click UPI Pay launcher, 10-sheet Excel export, local SQLite Schema v4, shared TypeScript finance core, and optional Prisma/PostgreSQL backend." width="100%" />
 
 </div>
 
@@ -251,87 +247,84 @@ TripMate generates native OpenXML spreadsheets via SheetJS (`xlsx`) without clou
 
 ## 📁 Repository Structure
 
-```
+```text
 📦 TRIPMATE/
 │
-├── 📸 docs/                                  ← Brand assets & native screenshots
-│   ├── assets/logo.png
-│   └── screenshots/ (01_dashboard → 06_dark_mode_profile)
+├── 📸 docs/                                  ← Hero banner, SVG diagrams & 10 mockups
+│   ├── assets/                               ← hero-banner.png, logo.png & 4 vector SVGs
+│   └── screenshots/                          ← 01_dashboard.jpg → 10_upi_pay_settlement.jpg
 │
-├── 📱 apps/mobile/                           ← Expo SDK 58 React Native application
-│   ├── android/                              ← Bare Android build configuration & Gradle scripts
-│   ├── app/                                  ← Expo Router screens (Tabs, Groups, Add Expense)
-│   ├── assets/                               ← App icons, splash screens, fonts
-│   ├── components/                           ← Common modals & UI components
-│   └── src/                                  ← SQLite database, 10-sheet Excel builder, tokens
+├── 📱 apps/mobile/                           ← Expo SDK 58 / React Native 0.88 app
+│   ├── android/                              ← Gradle project + native Kotlin OCR module
+│   │   └── app/src/main/java/com/tripmate/app/ocr/
+│   │       ├── TripMateOcrModule.kt          ← Bundled ML Kit OCR, Doc Scanner & PdfRenderer
+│   │       └── TripMateOcrPackage.kt
+│   ├── plugins/withTripMateOcr.js            ← Expo config plugin (permissions, ML Kit, UPI)
+│   ├── app/                                  ← Expo Router screens
+│   │   ├── (tabs)/                           ← Home, Groups, Insights, Profile
+│   │   ├── bill-scanner/                     ← index (hub/processing), camera, review
+│   │   ├── expenses/[id].tsx                 ← Breakdown, OCR details, UPI Pay & receipts
+│   │   └── groups/[id].tsx                   ← Group hub, balances, Excel & management
+│   └── src/
+│       ├── components/scanner/               ← 8 modular scanner & review components
+│       ├── services/ocr/                     ← OCRService, ReceiptParser, ImageProcessor, tests
+│       ├── services/database.ts              ← SQLite Schema v4 + atomic transactions
+│       ├── services/export/                  ← 10-sheet xlsx-js-style workbook builder
+│       └── utils/                            ← finance.ts, upi.ts, whatsapp.ts, documentPicker.ts
 │
-├── 🧮 packages/shared/                       ← Shared financial engine, paise math & unit tests
-│   ├── src/finance.ts                        ← Zero-sum balance & greedy debt simplification
-│   ├── src/finance.test.ts                   ← Financial arithmetic unit tests
-│   └── src/persistence.test.ts               ← Offline SQLite lifecycle tests
-│
-├── 🌐 apps/backend/                          ← Optional Prisma & Express API
-│   ├── prisma/schema.prisma
-│   └── src/ (routes, middleware, utils)
-│
-├── ⚙️ docker-compose.yml                     ← Local PostgreSQL configuration
+├── 🧮 packages/shared/                       ← Shared TypeScript finance engine & Jest tests
+├── 🌐 apps/backend/                          ← Optional Node / Express / Prisma API
+├── 🛠️ scripts/                               ← build-apk.js, publish-github-release.js
 ├── 📄 package.json                           ← Monorepo workspace scripts
-└── 📘 README.md                              ← Complete project documentation
+└── 📘 README.md                              ← Documentation
 ```
 
 ---
 
-## 🛠️ Local Development & Build Setup
+## 🛠️ Local Development & Build
 
 ### Prerequisites
-- **Node.js**: `≥ 20`
-- **JDK**: `21`
-- **Android SDK**: `API 26–36`
-
-### Commands
+- **Node.js** `≥ 20` · **JDK** `21` · **Android SDK** `API 24–36`
 
 ```bash
-# 1. Install monorepo dependencies
-npm install
+# 1. Install dependencies
+npm --prefix packages/shared install && npm --prefix apps/mobile install
 
-# 2. Run TypeScript checks across all workspaces (mobile, shared, backend)
-npm run typecheck
+# 2. Typecheck TypeScript across workspaces
+npm run typecheck:shared && npm run typecheck:mobile
 
-# 3. Run all test suites (40 shared + 97 E2E + 64 OCR = 201 tests, plus backend when installed)
+# 3. Run test suites (40 shared + 97 E2E + 64 OCR = 201 verified tests)
 npm run test:shared && npm run test:e2e && npm run test:ocr
 
-# 4. Start local development Metro bundler
-npm run start:mobile
+# 4. Run locally on a connected Android device (needed for native ML Kit OCR)
+npm run android
 
-# 5. Build standalone release APK (portable across Windows, Linux, macOS)
+# 5. Build universal standalone release APK (arm64-v8a, armeabi-v7a, x86, x86_64)
 npm run build:apk
-# → Output: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+# → Output: TripMate-release.apk
 ```
 
 ---
 
 ## 🔧 Troubleshooting
 
-| Issue | Cause & Resolution |
+| Issue | Resolution |
 |:---|:---|
-| `Unsupported class file major version` | Gradle requires **JDK 21**. Verify `java -version` returns `openjdk version "21.x.x"`. Set `JAVA_HOME` to your JDK 21 installation path. |
-| `SDK location not found` | Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` environment variable pointing to your Android SDK directory (e.g. `%LOCALAPPDATA%\Android\Sdk` on Windows or `~/Library/Android/sdk` on macOS). |
-| `EADDRINUSE: address already in use 8081` | Metro bundler port conflict. Terminate existing Node/Metro processes or launch with `npx expo start --port 8082`. |
-
----
-
-## 💾 Data Privacy & Backup
-
-- **Zero Cloud Dependence**: No external accounts, trackers, or background telemetry.
-- **On-Device Storage**: Data stays on your phone within the sandboxed application directory (`expo-sqlite`).
-- **Easy Backup**: Export any group as a complete **10-Sheet Excel (.xlsx)** workbook anytime and share it via WhatsApp, Google Drive, or email.
+| `Unsupported class file major version` | Gradle requires **JDK 21**. Verify `java -version` and set `JAVA_HOME` to your JDK 21 path. |
+| `SDK location not found` | Set `ANDROID_HOME` or create `apps/mobile/android/local.properties` with `sdk.dir=<path-to-sdk>`. |
+| `EADDRINUSE: address already in use 8081` | Stop the existing Metro/Node process or launch with `npx expo start --port 8082`. |
+| OCR says *Native module missing* | On-device Google ML Kit runs only inside the Android dev/release build — not in Expo Go or Web. |
 
 ---
 
 ## 📜 Documentation & Policies
 
-- 📝 [**Changelog (CHANGELOG.md)**](./CHANGELOG.md) — Detailed version release notes.
-- 🤝 [**Contributing Guide (CONTRIBUTING.md)**](./CONTRIBUTING.md) — Guidelines for code, tests, and pull requests.
-- 🔒 [**Security Policy (SECURITY.md)**](./SECURITY.md) — Vulnerability reporting and data protection policy.
-- 📄 [**License (LICENSE)**](./LICENSE) — TripMate is open source under the **MIT License**.
+- 📝 [**Changelog (CHANGELOG.md)**](./CHANGELOG.md) — Detailed version release notes (`v1.0.0` → `v1.4.0`).
+- 🤝 [**Contributing Guide (CONTRIBUTING.md)**](./CONTRIBUTING.md) — Code, tests, and pull request guidelines.
+- 🔒 [**Security Policy (SECURITY.md)**](./SECURITY.md) — Vulnerability reporting and offline-first data protection.
+- 📄 [**License (LICENSE)**](./LICENSE) — Open source under the **MIT License**.
 
+<div align="center">
+  <br/>
+  <sub>Made with ❤️ by <a href="https://github.com/YashSurve2006">Yash Surve</a> · 100% Offline · Zero Tracking · Exact Paise Math</sub>
+</div>
