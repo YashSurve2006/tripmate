@@ -120,11 +120,11 @@ async function main() {
   const releaseName = 'TripMate v1.5.0 — 4 Local-Run AI Features, DB v5 & Slim 29.5 MB APK';
   const releaseBody = `## 🚀 TripMate v1.5.0 — 4 Offline AI Features & Slim 29.5 MB APK
 
-Welcome to **TripMate v1.5.0** — introducing **4 100% offline, on-device AI features**, **SQLite Schema v5**, **BHIM / DNS Bank (`@okdnsbank`) UPI Pay fixes**, and a **slim `arm64-v8a` APK that is 81.8% smaller** (`161.9 MB → 29.5 MB`) with every single feature intact! Updates cleanly over `v1.4.0`, `v1.3.0`, `v1.2.0`, and `v1.1.0` with **zero data loss**.
+Welcome to **TripMate v1.5.0** — introducing **4 100% offline, on-device AI features**, **SQLite Schema v5**, **BHIM / DNS Bank (\`@okdnsbank\`) UPI Pay fixes**, and a **slim \`arm64-v8a\` APK that is 81.8% smaller** (\`161.9 MB → 29.5 MB\`) with every single feature intact! Updates cleanly over \`v1.4.0\`, \`v1.3.0\`, \`v1.2.0\`, and \`v1.1.0\` with **zero data loss**.
 
 ### 🧠 What's New in v1.5.0
 - **UPI SMS / Notification Auto-Capture (Opt-In, On-Device Only)**:
-  - Native Android `NotificationListenerService` reads incoming bank/UPI debit alerts from GPay, PhonePe, Paytm, BHIM, **BHIM DNS Pay / DNS Bank**, HDFC, ICICI, SBI, Axis & Kotak locally.
+  - Native Android \`NotificationListenerService\` reads incoming bank/UPI debit alerts from GPay, PhonePe, Paytm, BHIM, **BHIM DNS Pay / DNS Bank**, HDFC, ICICI, SBI, Axis & Kotak locally.
   - Rejects OTPs, credits, refunds, promos & failed txns. Pops a one-tap **"Add ₹650 at Blue Tokai?"** prompt on Home. Enable/disable anytime in **Profile → On-Device Smart Features**.
 - **Line-Item Smart Split (Item-by-Item Assignment)**:
   - Auto-tags OCR receipt items as **Veg / Non-Veg / Drinks / Dessert / Shared**.
@@ -133,19 +133,19 @@ Welcome to **TripMate v1.5.0** — introducing **4 100% offline, on-device AI fe
   - Ask *"food over 500 in Goa last week"* or *"who paid for hotel?"* on Home — local parser translates straight into strictly parameterized SQLite queries with instant answer cards & filter chips.
 - **Duplicate Bill & Anomaly Detector**:
   - Live banner on both **Bill Review** and **Add Expense** flagging exact invoice # duplicates, possible duplicates (±₹1 within 24–48h or similar merchant), and unusual spending spikes (≥ 2.5× group/category average).
-- **BHIM & DNS Bank (`@okdnsbank`) UPI Compatibility Fix**:
-  - Literal `@` in `pa=`, standard `upi://pay` scheme, sanitized `pn`/`tn`, plus one-tap **Copy** fallback.
+- **BHIM & DNS Bank (\`@okdnsbank\`) UPI Compatibility Fix**:
+  - Literal \`@\` in \`pa=\`, standard \`upi://pay\` scheme, sanitized \`pn\`/\`tn\`, plus one-tap **Copy** fallback.
 - **SQLite Upgraded to Schema v5 (Non-Destructive)**:
-  - Added `captured_transactions` table, `dietary_tag` & `assigned_user_ids_json` columns on `expense_line_items`, and updated JSON Backup & Restore.
+  - Added \`captured_transactions\` table, \`dietary_tag\` & \`assigned_user_ids_json\` columns on \`expense_line_items\`, and updated JSON Backup & Restore.
 
 ### 📦 Slimmer Release Binary (81.8% Reduction)
-- Built as **`arm64-v8a`-only** with `enableShrinkResourcesInReleaseBuilds=true` and `expo.useLegacyPackaging=true`.
-- **Previous universal APK (`v1.4.0`):** `161.9 MB`
-- **New slim APK (`v1.5.0`):** **`29.5 MB` (`30,924,319 bytes`)** — all ML Kit OCR, Document Scanner, camera, SQLite & AI features preserved!
+- Built as **\`arm64-v8a\`-only** with \`enableShrinkResourcesInReleaseBuilds=true\` and \`expo.useLegacyPackaging=true\`.
+- **Previous universal APK (\`v1.4.0\`):** \`161.9 MB\`
+- **New slim APK (\`v1.5.0\`):** **\`29.5 MB\` (\`30,924,319 bytes\`)** — all ML Kit OCR, Document Scanner, camera, SQLite & AI features preserved!
 
 ### 📥 Safe Update Instructions (Zero Data Loss)
-1. Download **`TripMate-release.apk`** (29.5 MB, `arm64-v8a`) below.
-2. Tap to install over your existing TripMate app — Android prompts **"Update"** and preserves **all** groups, members, expenses, settlements, and attached bills via non-destructive migration `v4 → v5`.
+1. Download **\`TripMate-release.apk\`** (29.5 MB, \`arm64-v8a\`) below.
+2. Tap to install over your existing TripMate app — Android prompts **"Update"** and preserves **all** groups, members, expenses, settlements, and attached bills via non-destructive migration \`v4 → v5\`.
 
 ### 🔒 Binary Verification
 - **File Name**: \`TripMate-release.apk\`
