@@ -1,4 +1,4 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, Clipboard, Linking, Platform } from 'react-native';
 
 export type UpiAppId = 'GENERIC' | 'GPAY' | 'PHONEPE' | 'PAYTM' | 'BHIM';
 
@@ -20,39 +20,72 @@ export const UPI_APPS: ReadonlyArray<{
   { id: 'GPAY', label: 'Google Pay', shortLabel: 'GPay', color: '#4285F4', scheme: 'tez://upi/pay' },
   { id: 'PHONEPE', label: 'PhonePe', shortLabel: 'PhonePe', color: '#5F259F', scheme: 'phonepe://pay' },
   { id: 'PAYTM', label: 'Paytm', shortLabel: 'Paytm', color: '#00BAF2', scheme: 'paytmmp://pay' },
-  { id: 'BHIM', label: 'BHIM', shortLabel: 'BHIM', color: '#00897B', scheme: 'bhim://upi/pay' },
+  // Use standard NPCI `upi://pay` scheme for BHIM & BHIM DNS Pay (newer versions reject `bhim://upi/pay`)
+  { id: 'BHIM', label: 'BHIM / DNS Pay', shortLabel: 'BHIM', color: '#00897B', scheme: 'upi://pay' },
   { id: 'GENERIC', label: 'Any UPI App', shortLabel: 'Any UPI', color: '#10B981', scheme: 'upi://pay' },
 ];
 
 /**
- * Basic structural validation for Indian UPI VPAs (e.g., name@okaxis, 9876543210@ybl).
+ * Basic structural validation for Indian UPI VPAs, including cooperative banks
+ * such as DNS Bank (`@okdnsbank`), `@okaxis`, `@okhdfcbank`, `@ybl`, `@upi`, etc.
  */
 export function isValidUpiId(upiId: string): boolean {
   const clean = upiId.trim();
   if (!clean) return false;
-  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9]{2,64}$/.test(clean);
+  return /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9._-]{2,64}$/.test(clean);
 }
 
 /**
- * Builds an NPCI-compliant UPI payment URI with exact 2-decimal INR amount.
+ * Sanitizes text fields (`pn`, `tn`) to safe alphanumeric characters and single spaces
+ * so strict NPCI / BHIM / BHIM DNS Pay URI parsers don't reject punctuation or emojis.
+ */
+function sanitizeUpiText(value: string, fallback: string, maxLen: number): string {
+  const cleaned = value
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+/**
+ * Builds an NPCI-compliant UPI payment URI with:
+ * - Literal `@` in `pa=` (never `%40`, which strict parsers like BHIM reject or double-encode)
+ * - Exact 2-decimal INR amount (`am=`)
+ * - Plain alphanumeric `pn=` and `tn=` with no merchant-only tags (`mc`, `tr`) for P2P safety
  */
 export function buildUpiPaymentUrl(
   params: UpiPaymentParams,
   appId: UpiAppId = 'GENERIC'
 ): string {
   const app = UPI_APPS.find((a) => a.id === appId) || UPI_APPS[UPI_APPS.length - 1];
+  const cleanVpa = params.payeeUpiId.trim().replace(/\s+/g, '');
+  const payeeName = sanitizeUpiText(params.payeeName || '', 'Recipient', 40);
   const amount = (Math.max(0, params.amountPaise) / 100).toFixed(2);
-  const note = (params.note?.trim() || 'TripMate settlement').slice(0, 80);
+  const currency = (params.currency || 'INR').toUpperCase();
+  const note = sanitizeUpiText(params.note || '', 'TripMate settlement', 50);
 
+  // Keep literal '@' in pa= — do NOT wrap cleanVpa in encodeURIComponent()
   const query = [
-    `pa=${encodeURIComponent(params.payeeUpiId.trim())}`,
-    `pn=${encodeURIComponent(params.payeeName.trim() || 'Recipient')}`,
-    `am=${encodeURIComponent(amount)}`,
-    `cu=${encodeURIComponent(params.currency || 'INR')}`,
+    `pa=${cleanVpa}`,
+    `pn=${encodeURIComponent(payeeName)}`,
+    `am=${amount}`,
+    `cu=${currency}`,
     `tn=${encodeURIComponent(note)}`,
   ].join('&');
 
   return `${app.scheme}?${query}`;
+}
+
+/**
+ * Formats a clean clipboard payload for manual paste inside BHIM / BHIM DNS Pay / any bank app
+ * when unsigned P2P deep-link intents are restricted by NPCI security policies.
+ */
+export function formatUpiCopyDetails(params: UpiPaymentParams): string {
+  const vpa = params.payeeUpiId.trim();
+  const amount = (Math.max(0, params.amountPaise) / 100).toFixed(2);
+  const note = sanitizeUpiText(params.note || '', 'TripMate settlement', 50);
+  return `${vpa}\nAmount: ₹${amount}\nNote: ${note}`;
 }
 
 /**
@@ -110,13 +143,27 @@ export async function launchUpiPayment(
 
     Alert.alert(
       'UPI App Not Found',
-      `No compatible UPI app was found on this device. You can pay manually to:\n\n${params.payeeUpiId.trim()}\nAmount: ₹${(params.amountPaise / 100).toFixed(2)}`
+      `No compatible UPI app could open this link. Copy the details and paste inside BHIM DNS Pay, GPay, PhonePe, or Paytm:\n\n${params.payeeUpiId.trim()}\nAmount: ₹${(params.amountPaise / 100).toFixed(2)}`,
+      [
+        {
+          text: 'Copy UPI ID',
+          onPress: () => Clipboard.setString(params.payeeUpiId.trim()),
+        },
+        { text: 'OK' },
+      ]
     );
     return { launched: false, url: targetUrl };
   } catch {
     Alert.alert(
       'Unable to Open UPI App',
-      'Please complete the payment manually in GPay, PhonePe, Paytm, or BHIM.'
+      `Please pay manually in BHIM DNS Pay, GPay, PhonePe, or Paytm:\n\n${params.payeeUpiId.trim()}\nAmount: ₹${(params.amountPaise / 100).toFixed(2)}`,
+      [
+        {
+          text: 'Copy UPI ID',
+          onPress: () => Clipboard.setString(params.payeeUpiId.trim()),
+        },
+        { text: 'OK' },
+      ]
     );
     return { launched: false, url: targetUrl };
   }

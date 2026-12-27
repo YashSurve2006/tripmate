@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Clipboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -46,6 +47,7 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [upiInput, setUpiInput] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [mode, setMode] = useState<SettlementMode>('REQUEST_CONFIRMATION');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -55,6 +57,7 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
       setAmount((maxAmountPaise / 100).toFixed(2));
       setNote('');
       setUpiInput(payeeUpiId || '');
+      setCopiedUpi(false);
       setMode('REQUEST_CONFIRMATION');
       setError('');
       setSubmitting(false);
@@ -255,30 +258,65 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
                   </Text>
                 </View>
 
-                <TextInput
-                  value={upiInput}
-                  onChangeText={(val) => {
-                    setUpiInput(val);
-                    setError('');
-                  }}
-                  placeholder={`Enter ${payeeName}'s UPI ID (e.g. name@okaxis)`}
-                  placeholderTextColor={colors.textTertiary}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={[
-                    styles.upiInput,
-                    {
-                      color: colors.text,
-                      backgroundColor: colors.background,
-                      borderColor:
-                        upiInput.trim().length > 0
-                          ? isValidUpiId(upiInput)
-                            ? colors.positive
-                            : colors.warning
-                          : colors.border,
-                    },
-                  ]}
-                />
+                <View style={styles.upiInputRow}>
+                  <TextInput
+                    value={upiInput}
+                    onChangeText={(val) => {
+                      setUpiInput(val);
+                      setCopiedUpi(false);
+                      setError('');
+                    }}
+                    placeholder={`e.g. name@okdnsbank or name@okaxis`}
+                    placeholderTextColor={colors.textTertiary}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={[
+                      styles.upiInput,
+                      {
+                        flex: 1,
+                        color: colors.text,
+                        backgroundColor: colors.background,
+                        borderColor:
+                          upiInput.trim().length > 0
+                            ? isValidUpiId(upiInput)
+                              ? colors.positive
+                              : colors.warning
+                            : colors.border,
+                      },
+                    ]}
+                  />
+                  {upiInput.trim().length > 0 && (
+                    <Pressable
+                      onPress={() => {
+                        Clipboard.setString(upiInput.trim());
+                        setCopiedUpi(true);
+                        setTimeout(() => setCopiedUpi(false), 2000);
+                      }}
+                      style={[
+                        styles.copyUpiBtn,
+                        {
+                          backgroundColor: copiedUpi ? colors.positiveMuted : colors.surface,
+                          borderColor: copiedUpi ? colors.positive : colors.border,
+                        },
+                      ]}
+                      accessibilityLabel="Copy UPI ID"
+                    >
+                      <Feather
+                        name={copiedUpi ? 'check' : 'copy'}
+                        size={14}
+                        color={copiedUpi ? colors.positive : colors.text}
+                      />
+                      <Text
+                        style={[
+                          styles.copyUpiText,
+                          { color: copiedUpi ? colors.positive : colors.text },
+                        ]}
+                      >
+                        {copiedUpi ? 'Copied' : 'Copy'}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
 
                 <View style={styles.upiAppsRow}>
                   {UPI_APPS.map((app) => (
@@ -302,6 +340,10 @@ export const PartialSettlementModal: React.FC<PartialSettlementModalProps> = ({
                     </Pressable>
                   ))}
                 </View>
+
+                <Text style={[styles.upiFallbackNote, { color: colors.textMuted }]}>
+                  Using DNS Bank (@okdnsbank) or BHIM? If a direct P2P link is blocked by the bank app, tap Copy and paste the UPI ID in Send Money.
+                </Text>
               </View>
             )}
 
@@ -374,6 +416,28 @@ const styles = StyleSheet.create({
   upiHint: {
     fontSize: 10,
     fontWeight: '600',
+  },
+  upiInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  copyUpiBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 11,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  copyUpiText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  upiFallbackNote: {
+    fontSize: 10.5,
+    lineHeight: 15,
   },
   upiInput: {
     borderWidth: 1,
