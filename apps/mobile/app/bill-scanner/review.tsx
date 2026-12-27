@@ -24,6 +24,15 @@ import {
 import { OCRConfidenceIndicator } from '../../src/components/scanner/OCRConfidenceIndicator';
 import { OCRResultCard } from '../../src/components/scanner/OCRResultCard';
 import { ScanConfirmationModal } from '../../src/components/scanner/ScanConfirmationModal';
+import { AnomalyWarningBanner, LineItemSmartSplitter } from '../../src/components/ai';
+import {
+  ExpenseAnomalyWarning,
+  HistoricalExpenseSnapshot,
+  SmartSplitItem,
+  calculateItemizedSplit,
+  classifyItemTag,
+  detectExpenseAnomalies,
+} from '../../src/services/ai';
 import { Button } from '../../src/components/ui/Button';
 import { Loading } from '../../src/components/ui/Loading';
 import { useToast } from '../../src/components/ui/Toast';
@@ -100,8 +109,10 @@ export default function ExpenseReviewScreen() {
   // IMPORTANT: Do NOT auto-select every member — starts empty!
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [payerId, setPayerId] = useState('');
-  const [splitMethod, setSplitMethod] = useState<'EQUAL' | 'CUSTOM'>('EQUAL');
+  const [splitMethod, setSplitMethod] = useState<'EQUAL' | 'CUSTOM' | 'BY_ITEM'>('EQUAL');
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
+  const [smartSplitItems, setSmartSplitItems] = useState<SmartSplitItem[]>([]);
+  const [groupHistory, setGroupHistory] = useState<HistoricalExpenseSnapshot[]>([]);
 
   // Confirmation & Save state
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -147,6 +158,19 @@ export default function ExpenseReviewScreen() {
     if (p.invoiceNumber.value) noteParts.push(`Invoice #${p.invoiceNumber.value}`);
     if (p.paymentMethod) noteParts.push(`Paid via ${p.paymentMethod}`);
     setNotes(noteParts.join(' • '));
+
+    // Hydrate Line-Item Smart Split items with automatic Veg / Non-Veg / Drinks / Dessert / Shared tags
+    setSmartSplitItems(
+      (p.lineItems || []).map((li, idx) => ({
+        id: `item-${idx + 1}`,
+        name: li.name,
+        quantity: li.quantity || 1,
+        unitPricePaise: li.unitPricePaise ?? null,
+        totalPricePaise: li.totalPricePaise,
+        tag: classifyItemTag(li.name),
+        assignedUserIds: [],
+      }))
+    );
   }, []);
 
   const loadGroups = useCallback(async () => {
@@ -350,9 +374,38 @@ export default function ExpenseReviewScreen() {
     ]);
   };
 
+  useEffect(() => {
+    if (!selectedGroupId) {
+      setGroupHistory([]);
+      return;
+    }
+    api
+      .getExpenseDetectionContext(selectedGroupId)
+      .then((rows) => setGroupHistory(rows || []))
+      .catch(() => setGroupHistory([]));
+  }, [selectedGroupId]);
+
   // Compute exact final splits for validation and confirmation preview
   const finalSplits = useMemo(() => {
     if (totalPaise <= 0 || selectedMemberIds.length === 0) return [];
+    if (splitMethod === 'BY_ITEM' && smartSplitItems.length > 0) {
+      const itemized = calculateItemizedSplit({
+        items: smartSplitItems,
+        memberIds: selectedMemberIds,
+        grandTotalPaise: totalPaise,
+        taxPaise: parseAmountToPaise(taxStr) || 0,
+        serviceChargePaise: parseAmountToPaise(serviceChargeStr) || 0,
+        discountPaise: parseAmountToPaise(discountStr) || 0,
+      });
+      return itemized.shares.map((s) => {
+        const m = groupMembers.find((gm) => gm.userId === s.userId);
+        return {
+          userId: s.userId,
+          name: m?.name || 'Member',
+          amountPaise: s.totalPaise,
+        };
+      });
+    }
     if (splitMethod === 'CUSTOM') {
       return selectedMemberIds.map((uid) => {
         const m = groupMembers.find((gm) => gm.userId === uid);
@@ -371,7 +424,44 @@ export default function ExpenseReviewScreen() {
         amountPaise: s.amountPaise,
       };
     });
-  }, [totalPaise, selectedMemberIds, splitMethod, customShares, groupMembers]);
+  }, [
+    totalPaise,
+    selectedMemberIds,
+    splitMethod,
+    smartSplitItems,
+    taxStr,
+    serviceChargeStr,
+    discountStr,
+    customShares,
+    groupMembers,
+  ]);
+
+  const anomalyWarnings: ExpenseAnomalyWarning[] = useMemo(() => {
+    if (!selectedGroupId || totalPaise <= 0) return [];
+    return detectExpenseAnomalies(
+      {
+        groupId: selectedGroupId,
+        title: expenseTitle.trim() || merchantName.trim(),
+        merchantName: merchantName.trim() || null,
+        amountPaise: totalPaise,
+        currency: activeCurrency,
+        category,
+        dateIso: billDate || new Date().toISOString(),
+        invoiceNumber: invoiceNumber.trim() || null,
+      },
+      groupHistory
+    );
+  }, [
+    selectedGroupId,
+    expenseTitle,
+    merchantName,
+    totalPaise,
+    activeCurrency,
+    category,
+    billDate,
+    invoiceNumber,
+    groupHistory,
+  ]);
 
   const validateBeforeConfirm = (): string | null => {
     const cleanTitle = expenseTitle.trim() || merchantName.trim();
@@ -490,9 +580,9 @@ export default function ExpenseReviewScreen() {
         payerId,
         payerName: payerObj?.name || 'You',
         participants: finalSplits.map((s) => s.userId),
-        splitType: splitMethod,
+        splitType: splitMethod === 'BY_ITEM' ? 'CUSTOM' : splitMethod,
         customSplits:
-          splitMethod === 'CUSTOM'
+          splitMethod === 'CUSTOM' || splitMethod === 'BY_ITEM'
             ? finalSplits.map((s) => ({ userId: s.userId, amountPaise: s.amountPaise }))
             : undefined,
         notes: notes.trim() || undefined,
@@ -511,12 +601,14 @@ export default function ExpenseReviewScreen() {
         ocrMetadataJson: ocrMetadata ? JSON.stringify(ocrMetadata) : null,
         ocrConfidence: session?.parsedReceipt.overallConfidence ?? null,
         scanSource: session?.asset.source || 'MANUAL',
-        lineItems: (session?.parsedReceipt.lineItems || []).map((li) => ({
+        lineItems: smartSplitItems.map((li, idx) => ({
           name: li.name,
           quantity: li.quantity,
           unitPricePaise: li.unitPricePaise,
           totalPricePaise: li.totalPricePaise,
-          confidence: li.confidence,
+          confidence: session?.parsedReceipt.lineItems[idx]?.confidence ?? null,
+          dietaryTag: li.tag,
+          assignedUserIds: li.assignedUserIds.length > 0 ? li.assignedUserIds : null,
         })),
         attachedDocumentData,
       });
@@ -1031,20 +1123,89 @@ export default function ExpenseReviewScreen() {
             <Text style={[styles.sectionHeader, { color: colors.textSecondary }]}>
               Expense Split Preview
             </Text>
+            {smartSplitItems.length > 0 && selectedMemberIds.length > 0 ? (
+              <TouchableOpacity
+                onPress={() =>
+                  setSplitMethod((prev) => (prev === 'BY_ITEM' ? 'EQUAL' : 'BY_ITEM'))
+                }
+                activeOpacity={0.8}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 12,
+                  borderRadius: 12,
+                  marginBottom: 10,
+                  backgroundColor:
+                    splitMethod === 'BY_ITEM'
+                      ? colors.primary
+                      : isDark
+                      ? 'rgba(99, 102, 241, 0.16)'
+                      : '#EEF2FF',
+                  borderWidth: 1,
+                  borderColor: splitMethod === 'BY_ITEM' ? colors.primary : '#C7D2FE',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                  <Feather
+                    name="layers"
+                    size={16}
+                    color={splitMethod === 'BY_ITEM' ? '#FFFFFF' : colors.primary}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: splitMethod === 'BY_ITEM' ? '#FFFFFF' : colors.text,
+                    }}
+                  >
+                    {splitMethod === 'BY_ITEM'
+                      ? 'Smart Line-Item Split Active (Tap to switch back)'
+                      : `Split ${smartSplitItems.length} items individually (Veg / Non-Veg / Drinks)`}
+                  </Text>
+                </View>
+                <Feather
+                  name={splitMethod === 'BY_ITEM' ? 'check-circle' : 'chevron-right'}
+                  size={16}
+                  color={splitMethod === 'BY_ITEM' ? '#FFFFFF' : colors.primary}
+                />
+              </TouchableOpacity>
+            ) : null}
+
             <View style={{ marginBottom: Spacing.md }}>
-              <ExpenseSplitPreview
-                totalPaise={totalPaise}
-                currency={activeCurrency}
-                members={groupMembers}
-                selectedMemberIds={selectedMemberIds}
-                splitMethod={splitMethod}
-                customShares={customShares}
-                onChangeSplitMethod={handleSplitMethodChange}
-                onChangeCustomShare={handleCustomShareChange}
-                onSplitEvenly={handleSplitEvenlyCustom}
-                onResetCustom={handleResetCustom}
-              />
+              {splitMethod === 'BY_ITEM' && smartSplitItems.length > 0 ? (
+                <LineItemSmartSplitter
+                  items={smartSplitItems}
+                  members={groupMembers}
+                  selectedMemberIds={selectedMemberIds}
+                  grandTotalPaise={totalPaise}
+                  taxPaise={parseAmountToPaise(taxStr) || 0}
+                  serviceChargePaise={parseAmountToPaise(serviceChargeStr) || 0}
+                  discountPaise={parseAmountToPaise(discountStr) || 0}
+                  currency={activeCurrency}
+                  onChangeItems={setSmartSplitItems}
+                />
+              ) : (
+                <ExpenseSplitPreview
+                  totalPaise={totalPaise}
+                  currency={activeCurrency}
+                  members={groupMembers}
+                  selectedMemberIds={selectedMemberIds}
+                  splitMethod={splitMethod === 'BY_ITEM' ? 'EQUAL' : splitMethod}
+                  customShares={customShares}
+                  onChangeSplitMethod={handleSplitMethodChange}
+                  onChangeCustomShare={handleCustomShareChange}
+                  onSplitEvenly={handleSplitEvenlyCustom}
+                  onResetCustom={handleResetCustom}
+                />
+              )}
             </View>
+
+            {/* Live Duplicate Bill & Anomaly Detector Banner */}
+            <AnomalyWarningBanner
+              warnings={anomalyWarnings}
+              onViewExpense={(id) => router.push(`/expenses/${id}` as any)}
+            />
           </>
         )}
 
@@ -1115,7 +1276,7 @@ export default function ExpenseReviewScreen() {
         groupName={selectedGroup?.name || ''}
         payerName={payerName}
         categoryKey={category}
-        splitMethod={splitMethod}
+        splitMethod={splitMethod === 'BY_ITEM' ? 'CUSTOM' : splitMethod}
         splits={finalSplits}
         notes={notes}
         imageUri={attachmentUri}

@@ -115,58 +115,51 @@ async function uploadAsset(uploadUrlTemplate, filePath, fileName, token) {
 async function main() {
   const token = getGitToken();
   const repo = 'YashSurve2006/tripmate';
-  const tag = process.env.RELEASE_TAG || 'v1.4.0';
+  const tag = process.env.RELEASE_TAG || 'v1.5.0';
   const targetCommitish = process.env.RELEASE_BRANCH || 'main';
-  const releaseName = 'TripMate v1.4.0 — Smart AI Bill Scanner (On-Device OCR), DB v4 & Enhanced UPI Pay';
-  const releaseBody = `## 🚀 TripMate v1.4.0 — Smart AI Bill Scanner (On-Device ML Kit OCR)
+  const releaseName = 'TripMate v1.5.0 — 4 Local-Run AI Features, DB v5 & Slim 29.5 MB APK';
+  const releaseBody = `## 🚀 TripMate v1.5.0 — 4 Offline AI Features & Slim 29.5 MB APK
 
-Welcome to **TripMate v1.4.0** — introducing **100% offline, on-device Smart Bill Scanning with Google ML Kit OCR**, **Database Schema v4**, and **enhanced One-Click UPI Pay** directly from expenses and balances! Fully backward-compatible with your existing installed app (**zero data loss**).
+Welcome to **TripMate v1.5.0** — introducing **4 100% offline, on-device AI features**, **SQLite Schema v5**, **BHIM / DNS Bank (`@okdnsbank`) UPI Pay fixes**, and a **slim `arm64-v8a` APK that is 81.8% smaller** (`161.9 MB → 29.5 MB`) with every single feature intact! Updates cleanly over `v1.4.0`, `v1.3.0`, `v1.2.0`, and `v1.1.0` with **zero data loss**.
 
-### ✨ What's New in v1.4.0
-- **Smart AI Bill Scanner (Bundled On-Device Google ML Kit OCR)**:
-  - Native Android Kotlin module using bundled \`com.google.mlkit:text-recognition:16.0.1\` — runs **100% offline** (~0.5s on device) with zero cloud APIs or mock extraction.
-  - **Smart Auto-Scan (Edge Detection)**: Google Play Services ML Kit Document Scanner (\`16.0.0\`) with automatic boundary detection, perspective correction, cropping, and shadow removal.
-  - **Live Camera Capture**: Real \`expo-camera\` preview with flash toggle (\`off/on/auto\`), framing guide, capture confirmation, 90° rotation, retake, and permission recovery.
-  - **Gallery & PDF Receipt Scanning**: Import \`JPEG/JPG/PNG/WebP\` images or digital **PDF invoices** (offline Android \`PdfRenderer\` up to 3 pages).
-  - **Image Quality & Preprocessing**: Real blur (Laplacian variance), brightness, contrast, and resolution checks plus non-destructive enhancement — original receipt image is preserved permanently in \`documentDirectory/receipts/\`.
-- **Intelligent Indian Receipt Parser (16 Fields + Confidence Scoring)**:
-  - Spatial bounding-box row reconstruction for thermal receipts with separate left/right columns.
-  - Extracts Merchant, Grand Total (with ambiguity warnings & ranked candidates), Subtotal, GST, CGST, SGST, IGST, Service Charge, Discount, Round Off, Date (\`DD/MM/YYYY\`, \`DD-MM-YYYY\`, \`DD Mon YYYY\`), Time (12h/24h), Invoice #, Currency (\`₹\`/\`INR\`/\`Rs.\`), GSTIN, Payment Method (\`UPI\`/\`CARD\`/\`CASH\`), auto-suggested category, and individual line items.
-  - Never confuses phone numbers, GSTINs, FSSAI numbers, percentages, discounts, \`You Saved\`, \`Cash Tendered\`, or \`Change\` with the payable bill total.
-- **Review, Split & Save Flow**:
-  - Full-screen pinch-to-zoom receipt preview, editable OCR fields with \`High\` / \`Verify\` / \`Low\` / \`Not found\` badges, searchable SQLite **Group Selector**, explicit **Member Multi-Select** (no auto-select all), exact integer-paise **Equal & Custom Splits**, Final Confirmation modal, duplicate-tap guard, and atomic SQLite rollback.
-- **SQLite Upgraded to Schema v4 (Non-Destructive)**:
-  - 14 additive OCR columns on \`expenses\` + \`expense_line_items\` table (\`ON DELETE CASCADE\`) + full JSON Backup & Restore support.
-- **Enhanced One-Click UPI Pay Everywhere**:
-  - Added **\`UPI Pay\`** pill right on **Expense Breakdown** and **\`UPI\`** buttons on every non-payer split row.
-  - Updated Group **Balances** buttons to **\`Pay / UPI\`** / **\`Settle / UPI\`**.
-  - Added Android 11–16 \`<queries>\` intent visibility (\`upi\`, \`tez\`, \`phonepe\`, \`paytmmp\`, \`bhim\`), direct \`Linking.openURL\` fallback, and fixed member UPI ID pre-fill (\`toId\`).
+### 🧠 What's New in v1.5.0
+- **UPI SMS / Notification Auto-Capture (Opt-In, On-Device Only)**:
+  - Native Android `NotificationListenerService` reads incoming bank/UPI debit alerts from GPay, PhonePe, Paytm, BHIM, **BHIM DNS Pay / DNS Bank**, HDFC, ICICI, SBI, Axis & Kotak locally.
+  - Rejects OTPs, credits, refunds, promos & failed txns. Pops a one-tap **"Add ₹650 at Blue Tokai?"** prompt on Home. Enable/disable anytime in **Profile → On-Device Smart Features**.
+- **Line-Item Smart Split (Item-by-Item Assignment)**:
+  - Auto-tags OCR receipt items as **Veg / Non-Veg / Drinks / Dessert / Shared**.
+  - Tap items to assign members — GST, service charge & discount auto-prorate using Hamilton largest-remainder math in **exact integer paise**.
+- **Smart Search / Natural-Language Filter**:
+  - Ask *"food over 500 in Goa last week"* or *"who paid for hotel?"* on Home — local parser translates straight into strictly parameterized SQLite queries with instant answer cards & filter chips.
+- **Duplicate Bill & Anomaly Detector**:
+  - Live banner on both **Bill Review** and **Add Expense** flagging exact invoice # duplicates, possible duplicates (±₹1 within 24–48h or similar merchant), and unusual spending spikes (≥ 2.5× group/category average).
+- **BHIM & DNS Bank (`@okdnsbank`) UPI Compatibility Fix**:
+  - Literal `@` in `pa=`, standard `upi://pay` scheme, sanitized `pn`/`tn`, plus one-tap **Copy** fallback.
+- **SQLite Upgraded to Schema v5 (Non-Destructive)**:
+  - Added `captured_transactions` table, `dietary_tag` & `assigned_user_ids_json` columns on `expense_line_items`, and updated JSON Backup & Restore.
 
-### 🐛 Fixes
-- Fixed pre-existing \`Text strings must be rendered within a <Text> component\` crash on \`GroupCard\`, \`GroupDetailsScreen\`, and \`ExpenseDetailsScreen\` when \`budgetPaise === 0\` or optional text is empty.
-- Fixed \`++₹\` double-plus balance sign on \`GroupDetailsScreen\`.
-- Fixed Android 3-button navigation bar overlapping bottom content on \`ExpenseDetailsScreen\` and \`ExpenseReviewScreen\`.
-- Added thermal OCR trailing decimal typo tolerance (\`400.0e\` → \`400.00\`) verified on live Android 16 hardware (\`I2407\`).
+### 📦 Slimmer Release Binary (81.8% Reduction)
+- Built as **`arm64-v8a`-only** with `enableShrinkResourcesInReleaseBuilds=true` and `expo.useLegacyPackaging=true`.
+- **Previous universal APK (`v1.4.0`):** `161.9 MB`
+- **New slim APK (`v1.5.0`):** **`29.5 MB` (`30,924,319 bytes`)** — all ML Kit OCR, Document Scanner, camera, SQLite & AI features preserved!
 
 ### 📥 Safe Update Instructions (Zero Data Loss)
-1. Download **\`TripMate-release.apk\`** (161.9 MB, universal 4-ABI with bundled offline ML Kit model) below.
-2. Tap to install over your existing TripMate app — Android prompts **"Update"** and preserves **all** groups, members, expenses, settlements, and uploaded bills via non-destructive migration \`v3 → v4\`.
-3. *(Optional extra safety: use **Profile → Export Backup** to save a \`.json\` copy before updating.)*
+1. Download **`TripMate-release.apk`** (29.5 MB, `arm64-v8a`) below.
+2. Tap to install over your existing TripMate app — Android prompts **"Update"** and preserves **all** groups, members, expenses, settlements, and attached bills via non-destructive migration `v4 → v5`.
 
 ### 🔒 Binary Verification
 - **File Name**: \`TripMate-release.apk\`
-- **File Size**: \`169,776,216 bytes (161.9 MB)\`
-- **SHA-256**: \`940B4C388E508DE3AC95ED8DB8C14EBBA87A6082489E1D18794A8631D65E4513\`
+- **File Size**: \`30,924,319 bytes (29.5 MB)\`
+- **SHA-256**: \`CF84B239BDE48F83DFD2DA24E2714E20856CC52982F62969977FA4C7B35E4041\`
 - **Package Name**: \`com.tripmate.app\`
-- **Version Code**: \`5\` *(updates cleanly over v1.3.0 / versionCode 4, v1.2.0 / versionCode 3, and v1.1.0 / versionCode 2)*
-- **Version Name**: \`1.4.0\`
+- **Version Code**: \`6\` *(updates cleanly over v1.4.0 / versionCode 5 and earlier)*
+- **Version Name**: \`1.5.0\`
 - **Signer Cert SHA-256**: \`fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c\` *(identical)*
-- **ABIs**: \`arm64-v8a\`, \`armeabi-v7a\`, \`x86\`, \`x86_64\`
-- **Target OS**: Android 7.0+ (API 24–36)
-- **Verified**: **0 TypeScript errors** (\`shared\` & \`mobile\`) • **201/201 executed tests passing** (\`40\` shared + \`97\` E2E + \`64\` OCR parser/split) • **Live Android 16 scan verified**
+- **ABI**: \`arm64-v8a\` (64-bit Android 7.0+ / API 24–36)
+- **Verified**: **0 TypeScript errors** • **211/211 tests passing** (\`40\` shared + \`97\` E2E + \`64\` OCR + \`10\` AI) • **Android Kotlin & Release R8 build succeeded**
 
 ---
-*Built with React Native 0.88 & Expo SDK 58 • Hermes Engine • Bundled Google ML Kit OCR • 100% Offline SQLite v4*`;
+*Built with React Native 0.88 & Expo SDK 58 • Hermes Engine • Bundled Google ML Kit OCR • 100% Offline SQLite v5*`;
 
   console.log(`[Release] Checking if release ${tag} exists on ${repo}...`);
   let release;

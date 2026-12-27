@@ -37,6 +37,12 @@ import {
 
 
 import { ReceiptAttachmentSection } from '../src/components/expense/ReceiptAttachmentSection';
+import { AnomalyWarningBanner } from '../src/components/ai';
+import {
+  ExpenseAnomalyWarning,
+  HistoricalExpenseSnapshot,
+  detectExpenseAnomalies,
+} from '../src/services/ai';
 import { EXPENSE_CATEGORIES as CATEGORIES, mapExpenseCategoryToDocCategory } from '../src/constants/categories';
 
 export default function AddExpenseScreen() {
@@ -44,10 +50,15 @@ export default function AddExpenseScreen() {
   const { user } = useAuth();
   const { colors, isDark } = useTheme();
   const { showToast } = useToast();
-  const { defaultGroupId, editExpenseId } = useLocalSearchParams<{
-    defaultGroupId?: string;
-    editExpenseId?: string;
-  }>();
+  const { defaultGroupId, editExpenseId, prefillAmount, prefillTitle, prefillNotes, capturedTxnId } =
+    useLocalSearchParams<{
+      defaultGroupId?: string;
+      editExpenseId?: string;
+      prefillAmount?: string;
+      prefillTitle?: string;
+      prefillNotes?: string;
+      capturedTxnId?: string;
+    }>();
   const isEditMode = Boolean(editExpenseId);
 
   const [groups, setGroups] = useState<any[]>([]);
@@ -65,6 +76,26 @@ export default function AddExpenseScreen() {
   // Split Method: EQUAL or CUSTOM
   const [splitMethod, setSplitMethod] = useState<'EQUAL' | 'CUSTOM'>('EQUAL');
   const [customShares, setCustomShares] = useState<Record<string, string>>({});
+  const [groupHistory, setGroupHistory] = useState<HistoricalExpenseSnapshot[]>([]);
+
+  useEffect(() => {
+    if (!editExpenseId) {
+      if (prefillTitle) setTitle(String(prefillTitle));
+      if (prefillAmount) setAmountStr(String(prefillAmount));
+      if (prefillNotes) setNotes(String(prefillNotes));
+    }
+  }, [editExpenseId, prefillAmount, prefillTitle, prefillNotes]);
+
+  useEffect(() => {
+    if (!selectedGroupId) {
+      setGroupHistory([]);
+      return;
+    }
+    api
+      .getExpenseDetectionContext(selectedGroupId)
+      .then((rows) => setGroupHistory(rows || []))
+      .catch(() => setGroupHistory([]));
+  }, [selectedGroupId]);
 
 
   // Group documents state & attached receipt
@@ -210,6 +241,22 @@ export default function AddExpenseScreen() {
   const amountPaise = parseAmountToPaise(amountStr);
   const equalSplits = calculateEqualSplit(amountPaise, participantIds);
 
+  const anomalyWarnings: ExpenseAnomalyWarning[] =
+    !isEditMode && selectedGroupId && amountPaise > 0
+      ? detectExpenseAnomalies(
+          {
+            groupId: selectedGroupId,
+            title: title.trim(),
+            amountPaise,
+            currency: activeGroup?.currency || 'INR',
+            category,
+            dateIso: new Date().toISOString(),
+            excludeExpenseId: editExpenseId || null,
+          },
+          groupHistory
+        )
+      : [];
+
   // Custom split shares calculation & validation
   const customSplitShares: { userId: string; amountPaise: number }[] = groupMembers.map((m: any) => {
     const mId = m.userId || m.id;
@@ -343,7 +390,12 @@ export default function AddExpenseScreen() {
         await api.updateExpense(editExpenseId, payload);
         showToast('Expense updated!', 'success');
       } else {
-        await api.createExpense(payload);
+        const created = await api.createExpense(payload);
+        if (capturedTxnId) {
+          await api
+            .updateCapturedTransactionStatus(String(capturedTxnId), 'ADDED', created?.id || null)
+            .catch(() => {});
+        }
         showToast('Expense saved!', 'success');
       }
 
@@ -397,6 +449,11 @@ export default function AddExpenseScreen() {
             <Text style={[styles.errorText, { color: colors.negative }]}>{error}</Text>
           </View>
         )}
+
+        <AnomalyWarningBanner
+          warnings={anomalyWarnings}
+          onViewExpense={(id) => router.push(`/expenses/${id}` as any)}
+        />
 
         {/* Group Selector Chips */}
         <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Select Group</Text>

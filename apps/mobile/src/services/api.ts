@@ -242,6 +242,8 @@ export class OfflineFirstRepository {
       unitPricePaise?: number | null;
       totalPricePaise: number;
       confidence?: number | null;
+      dietaryTag?: string | null;
+      assignedUserIds?: string[] | null;
     }>;
     attachedDocumentData?: {
       title: string;
@@ -375,6 +377,54 @@ export class OfflineFirstRepository {
 
   async checkBackendHealth(): Promise<boolean> {
     return false;
+  }
+
+  // --- Local AI Features ---
+  async saveCapturedTransaction(parsed: {
+    amountPaise: number;
+    merchant: string | null;
+    paymentApp: string;
+    referenceId: string | null;
+    rawTitle: string;
+    rawText: string;
+    packageName: string;
+    detectedAtIso: string;
+  }) {
+    await this.init();
+    return dbService.saveCapturedTransaction(parsed);
+  }
+
+  async getCapturedTransactions(status?: 'PENDING' | 'ADDED' | 'DISMISSED') {
+    await this.init();
+    return dbService.getCapturedTransactions(status);
+  }
+
+  async updateCapturedTransactionStatus(
+    id: string,
+    status: 'PENDING' | 'ADDED' | 'DISMISSED',
+    linkedExpenseId?: string | null
+  ) {
+    await this.init();
+    return dbService.updateCapturedTransactionStatus(id, status, linkedExpenseId);
+  }
+
+  async searchExpensesSmart(query: {
+    categories: string[];
+    minAmountPaise: number | null;
+    maxAmountPaise: number | null;
+    groupNameHint: string | null;
+    payerNameHint: string | null;
+    dateFromIso: string | null;
+    dateToIso: string | null;
+    keywords: string[];
+  }) {
+    await this.init();
+    return dbService.searchExpensesSmart(query);
+  }
+
+  async getExpenseDetectionContext(groupId: string) {
+    await this.init();
+    return dbService.getExpenseDetectionContext(groupId);
   }
 
   // --- Non-Destructive Backup & Restore ---

@@ -61,6 +61,36 @@ function withTripMateOcr(config) {
         });
       }
     }
+    const application = manifest.application && manifest.application[0];
+    if (application) {
+      if (!application.service) {
+        application.service = [];
+      }
+      const hasNotifListener = application.service.some(
+        (s) => s.$ && s.$['android:name'] === '.notifications.TripMateNotificationListener'
+      );
+      if (!hasNotifListener) {
+        application.service.push({
+          $: {
+            'android:name': '.notifications.TripMateNotificationListener',
+            'android:label': 'TripMate UPI Auto-Capture',
+            'android:permission': 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+            'android:exported': 'true',
+          },
+          'intent-filter': [
+            {
+              action: [
+                {
+                  $: {
+                    'android:name': 'android.service.notification.NotificationListenerService',
+                  },
+                },
+              ],
+            },
+          ],
+        });
+      }
+    }
     return cfg;
   });
 
@@ -80,16 +110,53 @@ function withTripMateOcr(config) {
       }
     }
     cfg.modResults.contents = contents;
+    const application = manifest.application && manifest.application[0];
+    if (application) {
+      if (!application.service) {
+        application.service = [];
+      }
+      const hasNotifListener = application.service.some(
+        (s) => s.$ && s.$['android:name'] === '.notifications.TripMateNotificationListener'
+      );
+      if (!hasNotifListener) {
+        application.service.push({
+          $: {
+            'android:name': '.notifications.TripMateNotificationListener',
+            'android:label': 'TripMate UPI Auto-Capture',
+            'android:permission': 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+            'android:exported': 'true',
+          },
+          'intent-filter': [
+            {
+              action: [
+                {
+                  $: {
+                    'android:name': 'android.service.notification.NotificationListenerService',
+                  },
+                },
+              ],
+            },
+          ],
+        });
+      }
+    }
     return cfg;
   });
 
   config = withMainApplication(config, (cfg) => {
     let contents = cfg.modResults.contents;
     const importLine = 'import com.tripmate.app.ocr.TripMateOcrPackage';
+    const notifImportLine = 'import com.tripmate.app.notifications.TripMateNotificationPackage';
     if (!contents.includes(importLine)) {
       contents = contents.replace(
         /import expo\.modules\.ExpoReactHostFactory/,
         `import expo.modules.ExpoReactHostFactory\n${importLine}`
+      );
+    }
+    if (!contents.includes(notifImportLine)) {
+      contents = contents.replace(
+        /import com\.tripmate\.app\.ocr\.TripMateOcrPackage/,
+        `${importLine}\n${notifImportLine}`
       );
     }
     if (!contents.includes('TripMateOcrPackage()')) {
@@ -98,7 +165,43 @@ function withTripMateOcr(config) {
         `PackageList(this).packages.apply {\n          add(TripMateOcrPackage())`
       );
     }
+    if (!contents.includes('TripMateNotificationPackage()')) {
+      contents = contents.replace(
+        /add\(TripMateOcrPackage\(\)\)/,
+        `add(TripMateOcrPackage())\n          add(TripMateNotificationPackage())`
+      );
+    }
     cfg.modResults.contents = contents;
+    const application = manifest.application && manifest.application[0];
+    if (application) {
+      if (!application.service) {
+        application.service = [];
+      }
+      const hasNotifListener = application.service.some(
+        (s) => s.$ && s.$['android:name'] === '.notifications.TripMateNotificationListener'
+      );
+      if (!hasNotifListener) {
+        application.service.push({
+          $: {
+            'android:name': '.notifications.TripMateNotificationListener',
+            'android:label': 'TripMate UPI Auto-Capture',
+            'android:permission': 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+            'android:exported': 'true',
+          },
+          'intent-filter': [
+            {
+              action: [
+                {
+                  $: {
+                    'android:name': 'android.service.notification.NotificationListenerService',
+                  },
+                },
+              ],
+            },
+          ],
+        });
+      }
+    }
     return cfg;
   });
 
@@ -114,6 +217,7 @@ function withTripMateOcr(config) {
         let proguard = fs.readFileSync(proguardPath, 'utf8');
         const rules = [
           '-keep class com.tripmate.app.ocr.** { *; }',
+          '-keep class com.tripmate.app.notifications.** { *; }',
           '-keep class com.google.mlkit.** { *; }',
           '-keep class com.google.android.gms.vision.** { *; }',
           '-dontwarn com.google.mlkit.**',

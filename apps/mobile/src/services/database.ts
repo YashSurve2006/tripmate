@@ -15,7 +15,7 @@ import {
 } from './export/types';
 
 const DB_NAME = 'tripmate.db';
-const CURRENT_DB_VERSION = 4;
+const CURRENT_DB_VERSION = 5;
 const WEB_STORAGE_PREFIX = '@tripmate:sqlite_fallback:';
 
 export interface UserRow {
@@ -77,6 +77,22 @@ export interface ExpenseLineItemRow {
   unit_price_paise?: number | null;
   total_price_paise: number;
   confidence?: number | null;
+  dietary_tag?: string | null;
+  assigned_user_ids_json?: string | null;
+}
+
+export interface CapturedTransactionDbRow {
+  id: string;
+  source_package: string;
+  raw_title: string;
+  raw_text: string;
+  amount_paise: number;
+  merchant?: string | null;
+  payment_app: string;
+  transaction_ref?: string | null;
+  detected_at: string;
+  status: 'PENDING' | 'ADDED' | 'DISMISSED';
+  linked_expense_id?: string | null;
 }
 
 export interface ExpenseRow {
@@ -411,6 +427,32 @@ class DatabaseService {
         CREATE INDEX IF NOT EXISTS idx_expense_line_items_expense ON expense_line_items(expense_id);
       `);
       await recordMigration(4, 'ocr_receipt_metadata_and_line_items');
+    }
+
+    // v5: Local AI features — captured UPI debit notifications + line-item smart split tags/assignments
+    if (currentVersion < 5) {
+      await this.addColumnIfMissing('expense_line_items', 'dietary_tag', 'TEXT');
+      await this.addColumnIfMissing('expense_line_items', 'assigned_user_ids_json', 'TEXT');
+
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS captured_transactions (
+          id TEXT PRIMARY KEY,
+          source_package TEXT NOT NULL,
+          raw_title TEXT NOT NULL,
+          raw_text TEXT NOT NULL,
+          amount_paise INTEGER NOT NULL,
+          merchant TEXT,
+          payment_app TEXT NOT NULL,
+          transaction_ref TEXT,
+          detected_at TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'PENDING',
+          linked_expense_id TEXT,
+          FOREIGN KEY (linked_expense_id) REFERENCES expenses (id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_captured_txns_status ON captured_transactions(status);
+        CREATE INDEX IF NOT EXISTS idx_captured_txns_detected ON captured_transactions(detected_at);
+      `);
+      await recordMigration(5, 'local_ai_captured_txns_and_item_split');
     }
 
     // Ensure future schema changes bump CURRENT_DB_VERSION cleanly
@@ -1788,6 +1830,8 @@ class DatabaseService {
       unitPricePaise?: number | null;
       totalPricePaise: number;
       confidence?: number | null;
+      dietaryTag?: string | null;
+      assignedUserIds?: string[] | null;
     }>;
     attachedDocumentData?: {
       title: string;
@@ -1867,8 +1911,8 @@ class DatabaseService {
             const li = input.lineItems[i];
             if (!li.name || !li.name.trim()) continue;
             await this.db!.runAsync(
-              `INSERT INTO expense_line_items (id, expense_id, name, quantity, unit_price_paise, total_price_paise, confidence)
-               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO expense_line_items (id, expense_id, name, quantity, unit_price_paise, total_price_paise, confidence, dietary_tag, assigned_user_ids_json)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 `li-${id}-${i + 1}`,
                 id,
@@ -1877,6 +1921,10 @@ class DatabaseService {
                 li.unitPricePaise ?? null,
                 li.totalPricePaise,
                 li.confidence ?? null,
+                li.dietaryTag || null,
+                li.assignedUserIds && li.assignedUserIds.length > 0
+                  ? JSON.stringify(li.assignedUserIds)
+                  : null,
               ]
             );
           }
@@ -2889,6 +2937,7 @@ class DatabaseService {
       'settlements',
       'activities',
       'group_documents',
+      'captured_transactions',
     ];
     const tables: Record<string, any[]> = {};
     const counts: Record<string, number> = {};
@@ -2929,10 +2978,11 @@ class DatabaseService {
       expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'merchant_name', 'bill_time', 'invoice_number', 'subtotal_paise', 'tax_paise', 'cgst_paise', 'sgst_paise', 'igst_paise', 'service_charge_paise', 'discount_paise', 'ocr_raw_text', 'ocr_metadata_json', 'ocr_confidence', 'scan_source', 'created_by_id', 'created_at', 'updated_at'],
       expense_payments: ['id', 'expense_id', 'user_id', 'amount_paise'],
       expense_splits: ['id', 'expense_id', 'user_id', 'amount_paise', 'split_type', 'percentage'],
-      expense_line_items: ['id', 'expense_id', 'name', 'quantity', 'unit_price_paise', 'total_price_paise', 'confidence'],
+      expense_line_items: ['id', 'expense_id', 'name', 'quantity', 'unit_price_paise', 'total_price_paise', 'confidence', 'dietary_tag', 'assigned_user_ids_json'],
       settlements: ['id', 'group_id', 'payer_id', 'payee_id', 'amount_paise', 'currency', 'status', 'notes', 'confirmed_at', 'rejected_at', 'payment_method', 'reference_id', 'created_at'],
       activities: ['id', 'group_id', 'user_id', 'action', 'message', 'created_at'],
       group_documents: ['id', 'group_id', 'expense_id', 'title', 'original_filename', 'storage_path', 'mime_type', 'file_size_bytes', 'category', 'notes', 'uploaded_at', 'updated_at'],
+      captured_transactions: ['id', 'source_package', 'raw_title', 'raw_text', 'amount_paise', 'merchant', 'payment_app', 'transaction_ref', 'detected_at', 'status', 'linked_expense_id'],
     };
 
     let restoredRecords = 0;
@@ -2974,6 +3024,316 @@ class DatabaseService {
       await AsyncStorage.setItem(WEB_STORAGE_PREFIX + table, JSON.stringify(Array.from(map.values())));
     }
     return { restoredRecords };
+  }
+
+  // --- Local AI Features: Captured UPI Debits, Smart Search & Anomaly Context ---
+
+  async saveCapturedTransaction(parsed: {
+    amountPaise: number;
+    merchant: string | null;
+    paymentApp: string;
+    referenceId: string | null;
+    rawTitle: string;
+    rawText: string;
+    packageName: string;
+    detectedAtIso: string;
+  }): Promise<CapturedTransactionDbRow | null> {
+    await this.init();
+    const id = 'upi-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    if (this.db) {
+      // Deduplicate by exact reference ID when present
+      if (parsed.referenceId) {
+        const dupRef = await this.db.getFirstAsync<{ id: string }>(
+          'SELECT id FROM captured_transactions WHERE transaction_ref = ? LIMIT 1',
+          [parsed.referenceId]
+        );
+        if (dupRef) return null;
+      }
+
+      // Deduplicate same amount + merchant within 2 minutes (e.g. duplicate bank + app alert)
+      const detectedMs = Date.parse(parsed.detectedAtIso) || Date.now();
+      const recentRows = await this.db.getAllAsync<CapturedTransactionDbRow>(
+        'SELECT * FROM captured_transactions WHERE amount_paise = ? ORDER BY detected_at DESC LIMIT 10',
+        [parsed.amountPaise]
+      );
+      const normMerchant = (parsed.merchant || '').trim().toLowerCase();
+      for (const row of recentRows) {
+        const rowMs = Date.parse(row.detected_at) || 0;
+        const rowMerchant = (row.merchant || '').trim().toLowerCase();
+        if (Math.abs(detectedMs - rowMs) <= 120_000 && (!normMerchant || !rowMerchant || normMerchant === rowMerchant)) {
+          return null;
+        }
+      }
+
+      await this.db.runAsync(
+        `INSERT INTO captured_transactions (
+          id, source_package, raw_title, raw_text, amount_paise, merchant,
+          payment_app, transaction_ref, detected_at, status, linked_expense_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', NULL)`,
+        [
+          id,
+          parsed.packageName,
+          parsed.rawTitle,
+          parsed.rawText,
+          parsed.amountPaise,
+          parsed.merchant,
+          parsed.paymentApp,
+          parsed.referenceId,
+          parsed.detectedAtIso,
+        ]
+      );
+
+      return {
+        id,
+        source_package: parsed.packageName,
+        raw_title: parsed.rawTitle,
+        raw_text: parsed.rawText,
+        amount_paise: parsed.amountPaise,
+        merchant: parsed.merchant,
+        payment_app: parsed.paymentApp,
+        transaction_ref: parsed.referenceId,
+        detected_at: parsed.detectedAtIso,
+        status: 'PENDING',
+        linked_expense_id: null,
+      };
+    }
+
+    // Web fallback
+    const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + 'captured_transactions');
+    const list: CapturedTransactionDbRow[] = raw ? JSON.parse(raw) : [];
+    const newRow: CapturedTransactionDbRow = {
+      id,
+      source_package: parsed.packageName,
+      raw_title: parsed.rawTitle,
+      raw_text: parsed.rawText,
+      amount_paise: parsed.amountPaise,
+      merchant: parsed.merchant,
+      payment_app: parsed.paymentApp,
+      transaction_ref: parsed.referenceId,
+      detected_at: parsed.detectedAtIso,
+      status: 'PENDING',
+      linked_expense_id: null,
+    };
+    list.unshift(newRow);
+    await AsyncStorage.setItem(WEB_STORAGE_PREFIX + 'captured_transactions', JSON.stringify(list));
+    return newRow;
+  }
+
+  async getCapturedTransactions(
+    status?: 'PENDING' | 'ADDED' | 'DISMISSED'
+  ): Promise<CapturedTransactionDbRow[]> {
+    await this.init();
+    if (this.db) {
+      if (status) {
+        return this.db.getAllAsync<CapturedTransactionDbRow>(
+          'SELECT * FROM captured_transactions WHERE status = ? ORDER BY detected_at DESC LIMIT 30',
+          [status]
+        );
+      }
+      return this.db.getAllAsync<CapturedTransactionDbRow>(
+        'SELECT * FROM captured_transactions ORDER BY detected_at DESC LIMIT 50'
+      );
+    }
+    const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + 'captured_transactions');
+    const list: CapturedTransactionDbRow[] = raw ? JSON.parse(raw) : [];
+    return status ? list.filter((r) => r.status === status) : list;
+  }
+
+  async updateCapturedTransactionStatus(
+    id: string,
+    status: 'PENDING' | 'ADDED' | 'DISMISSED',
+    linkedExpenseId?: string | null
+  ): Promise<void> {
+    await this.init();
+    if (this.db) {
+      await this.db.runAsync(
+        'UPDATE captured_transactions SET status = ?, linked_expense_id = COALESCE(?, linked_expense_id) WHERE id = ?',
+        [status, linkedExpenseId ?? null, id]
+      );
+      return;
+    }
+    const raw = await AsyncStorage.getItem(WEB_STORAGE_PREFIX + 'captured_transactions');
+    const list: CapturedTransactionDbRow[] = raw ? JSON.parse(raw) : [];
+    const updated = list.map((r) =>
+      r.id === id
+        ? { ...r, status, linked_expense_id: linkedExpenseId ?? r.linked_expense_id ?? null }
+        : r
+    );
+    await AsyncStorage.setItem(WEB_STORAGE_PREFIX + 'captured_transactions', JSON.stringify(updated));
+  }
+
+  async searchExpensesSmart(query: {
+    categories: string[];
+    minAmountPaise: number | null;
+    maxAmountPaise: number | null;
+    groupNameHint: string | null;
+    payerNameHint: string | null;
+    dateFromIso: string | null;
+    dateToIso: string | null;
+    keywords: string[];
+  }): Promise<Array<{
+    id: string;
+    groupId: string;
+    groupName: string;
+    title: string;
+    merchantName: string | null;
+    amountPaise: number;
+    currency: string;
+    category: string;
+    date: string;
+    payerName: string;
+  }>> {
+    await this.init();
+
+    if (this.db) {
+      const conditions: string[] = [];
+      const params: any[] = [];
+
+      if (query.categories.length > 0) {
+        const placeholders = query.categories.map(() => '?').join(', ');
+        conditions.push(`e.category IN (${placeholders})`);
+        params.push(...query.categories);
+      }
+
+      if (query.minAmountPaise !== null) {
+        conditions.push('e.amount_paise >= ?');
+        params.push(query.minAmountPaise);
+      }
+
+      if (query.maxAmountPaise !== null) {
+        conditions.push('e.amount_paise <= ?');
+        params.push(query.maxAmountPaise);
+      }
+
+      if (query.dateFromIso) {
+        conditions.push('substr(e.date, 1, 10) >= ?');
+        params.push(query.dateFromIso.slice(0, 10));
+      }
+
+      if (query.dateToIso) {
+        conditions.push('substr(e.date, 1, 10) <= ?');
+        params.push(query.dateToIso.slice(0, 10));
+      }
+
+      if (query.groupNameHint) {
+        conditions.push('LOWER(g.name) LIKE ?');
+        params.push(`%${query.groupNameHint.toLowerCase()}%`);
+      }
+
+      if (query.payerNameHint) {
+        conditions.push('LOWER(COALESCE(u.name, \'\')) LIKE ?');
+        params.push(`%${query.payerNameHint.toLowerCase()}%`);
+      }
+
+      for (const kw of query.keywords) {
+        const clean = kw.trim().toLowerCase();
+        if (!clean) continue;
+        conditions.push(
+          '(LOWER(e.title) LIKE ? OR LOWER(COALESCE(e.merchant_name, \'\')) LIKE ? OR LOWER(COALESCE(e.notes, \'\')) LIKE ? OR LOWER(g.name) LIKE ?)'
+        );
+        const pattern = `%${clean}%`;
+        params.push(pattern, pattern, pattern, pattern);
+      }
+
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+      const rows = await this.db.getAllAsync<any>(
+        `SELECT
+          e.id,
+          e.group_id as groupId,
+          g.name as groupName,
+          e.title,
+          e.merchant_name as merchantName,
+          e.amount_paise as amountPaise,
+          e.currency,
+          e.category,
+          e.date,
+          COALESCE(u.name, 'Unknown') as payerName
+        FROM expenses e
+        LEFT JOIN groups g ON g.id = e.group_id
+        LEFT JOIN expense_payments ep ON ep.expense_id = e.id
+        LEFT JOIN users u ON u.id = ep.user_id
+        ${whereClause}
+        GROUP BY e.id
+        ORDER BY e.date DESC, e.created_at DESC
+        LIMIT 100`,
+        params
+      );
+      return rows || [];
+    }
+
+    // Web fallback using in-memory filter
+    const allExpenses = await this.getExpenses();
+    return allExpenses
+      .filter((e: any) => {
+        if (query.categories.length > 0 && !query.categories.includes(e.category)) return false;
+        if (query.minAmountPaise !== null && (e.amountPaise || 0) < query.minAmountPaise) return false;
+        if (query.maxAmountPaise !== null && (e.amountPaise || 0) > query.maxAmountPaise) return false;
+        const d = (e.date || '').slice(0, 10);
+        if (query.dateFromIso && d < query.dateFromIso.slice(0, 10)) return false;
+        if (query.dateToIso && d > query.dateToIso.slice(0, 10)) return false;
+        if (query.groupNameHint && !(e.groupName || '').toLowerCase().includes(query.groupNameHint.toLowerCase())) return false;
+        if (query.payerNameHint && !(e.payerName || '').toLowerCase().includes(query.payerNameHint.toLowerCase())) return false;
+        for (const kw of query.keywords) {
+          const hay = `${e.title || ''} ${e.merchantName || ''} ${e.notes || ''} ${e.groupName || ''}`.toLowerCase();
+          if (!hay.includes(kw.toLowerCase())) return false;
+        }
+        return true;
+      })
+      .map((e: any) => ({
+        id: e.id,
+        groupId: e.groupId,
+        groupName: e.groupName || 'Group',
+        title: e.title,
+        merchantName: e.merchantName || null,
+        amountPaise: e.amountPaise || 0,
+        currency: e.currency || 'INR',
+        category: e.category || 'OTHER',
+        date: e.date || '',
+        payerName: e.payerName || 'Unknown',
+      }));
+  }
+
+  async getExpenseDetectionContext(groupId: string): Promise<Array<{
+    id: string;
+    groupId: string;
+    title: string;
+    merchantName: string | null;
+    amountPaise: number;
+    category: string;
+    date: string;
+    invoiceNumber: string | null;
+  }>> {
+    await this.init();
+    if (this.db) {
+      return this.db.getAllAsync<any>(
+        `SELECT
+          id,
+          group_id as groupId,
+          title,
+          merchant_name as merchantName,
+          amount_paise as amountPaise,
+          category,
+          date,
+          invoice_number as invoiceNumber
+        FROM expenses
+        WHERE group_id = ?
+        ORDER BY date DESC
+        LIMIT 200`,
+        [groupId]
+      );
+    }
+    const all = await this.getExpenses(groupId);
+    return all.map((e: any) => ({
+      id: e.id,
+      groupId: e.groupId,
+      title: e.title,
+      merchantName: e.merchantName || null,
+      amountPaise: e.amountPaise || 0,
+      category: e.category || 'OTHER',
+      date: e.date || '',
+      invoiceNumber: e.invoiceNumber || null,
+    }));
   }
 
   private async initWebFallback(): Promise<void> {

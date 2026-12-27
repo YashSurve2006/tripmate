@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-12-27
+
+### Added
+- **4 100% Offline Local-Run AI Features** (zero cloud APIs, zero data leaves the device):
+  - **UPI SMS / Notification Auto-Capture (Opt-In)**: Native Android Kotlin `TripMateNotificationListener` (`NotificationListenerService`) reads incoming debit alerts from GPay, PhonePe, Paytm, BHIM, **BHIM DNS Pay / DNS Bank**, HDFC, ICICI, SBI, Axis, and Kotak locally, rejects OTPs/credits/refunds/promos, and displays a one-tap *"Add ₹X at Merchant?"* prompt card on the Home Dashboard. Opt-in toggle and Android Notification Access shortcut added in Profile.
+  - **Line-Item Smart Split**: Automatically tags OCR-extracted line items as `Veg`, `Non-Veg`, `Drinks`, `Dessert`, or `Shared`. Tap items to assign specific members; GST, service charge, and discount auto-prorate via Hamilton largest-remainder apportionment in exact integer paise.
+  - **Smart Search / Natural-Language Filter**: Home Dashboard search bar translates phrases like `"food over 500 in Goa last week"` or `"who paid for hotel?"` into strictly parameterized SQLite queries with parsed filter chips, instant summary answers, and tappable expense results.
+  - **Duplicate Bill & Anomaly Detector**: Live warning banner on both `ExpenseReviewScreen` and `AddExpenseScreen` flagging exact invoice # duplicates, possible duplicates (±₹1 within 24–48h or similar merchant/title), and unusual spending spikes (≥ 2.5× group/category average).
+- **Database Upgraded to Schema v5 (Non-Destructive)**: Added `captured_transactions` table with status/date indexes, added `dietary_tag` & `assigned_user_ids_json` columns to `expense_line_items`, and updated JSON Backup & Restore.
+- **Local AI Unit Test Suite (`npm run test:ai`)**: Added **10 tests** verifying dietary tagging, exact-paise Hamilton apportionment, duplicate/anomaly detection, natural-language query parsing, and UPI debit/OTP/credit notification parsing (**211/211 total tests passing**, **0 TypeScript errors**).
+
+### Changed
+- **Slim `arm64-v8a` Release APK (81.8% Smaller)**: Configured `reactNativeArchitectures=arm64-v8a`, `android.enableShrinkResourcesInReleaseBuilds=true`, and `expo.useLegacyPackaging=true` in `gradle.properties`, shrinking the release APK from **161.9 MB → 29.5 MB** (`30,924,319 bytes`, `SHA-256: CF84B239BDE48F83DFD2DA24E2714E20856CC52982F62969977FA4C7B35E4041`) with zero features removed.
+
 ## [1.4.0] - 2026-12-27
 
 ### Added

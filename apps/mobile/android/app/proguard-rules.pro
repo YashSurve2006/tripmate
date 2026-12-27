@@ -13,6 +13,7 @@
 
 # TripMate on-device Google ML Kit OCR & Document Scanner
 -keep class com.tripmate.app.ocr.** { *; }
+-keep class com.tripmate.app.notifications.** { *; }
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.vision.** { *; }
 -dontwarn com.google.mlkit.**

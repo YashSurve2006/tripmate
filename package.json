@@ -1,6 +1,6 @@
 {
   "name": "tripmate",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "TripMate - Production-ready Android-first group expense and trip management application",
   "scripts": {
@@ -20,7 +20,8 @@
     "test:backend": "npm --prefix apps/backend test",
     "test:e2e": "npx tsx apps/mobile/src/services/export/test-features-e2e.ts",
     "test:ocr": "npx tsx apps/mobile/src/services/ocr/__tests__/receiptParser.test.ts",
-    "test": "npm run test:shared && npm run test:backend && npm run test:e2e && npm run test:ocr"
+    "test:ai": "npx tsx apps/mobile/src/services/ai/__tests__/localAiFeatures.test.ts",
+    "test": "npm run test:shared && npm run test:backend && npm run test:e2e && npm run test:ocr && npm run test:ai"
   },
   "keywords": [
     "expense-tracker",

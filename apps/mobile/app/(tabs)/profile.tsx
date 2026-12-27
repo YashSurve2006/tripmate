@@ -27,6 +27,7 @@ import { GlassCard } from '../../src/components/ui/GlassCard';
 import { FadeSlideIn } from '../../src/components/ui/Motion';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../src/services/api';
+import { NotificationCaptureService } from '../../src/services/ai';
 import { ThemeMode, useTheme } from '../../src/theme/ThemeContext';
 import { Radius, Shadows, Spacing, Typography } from '../../src/theme/tokens';
 
@@ -45,6 +46,45 @@ export default function ProfileScreen() {
   const [editUpiId, setEditUpiId] = useState(user?.upiId || '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [notifOptIn, setNotifOptIn] = useState(false);
+  const [notifPermGranted, setNotifPermGranted] = useState(false);
+
+  const notifSupported = NotificationCaptureService.isSupported();
+
+  const refreshNotifCaptureState = async () => {
+    if (!notifSupported) return;
+    const [opted, granted] = await Promise.all([
+      NotificationCaptureService.isOptedIn(),
+      NotificationCaptureService.isPermissionGranted(),
+    ]);
+    setNotifOptIn(opted);
+    setNotifPermGranted(granted);
+  };
+
+  useEffect(() => {
+    refreshNotifCaptureState();
+  }, []);
+
+  const handleToggleNotifCapture = async () => {
+    const next = !notifOptIn;
+    await NotificationCaptureService.setOptedIn(next);
+    setNotifOptIn(next);
+    if (next && !notifPermGranted) {
+      Alert.alert(
+        'Enable Notification Access',
+        'To read bank & UPI debit alerts locally on your device, grant TripMate Notification Access in Android Settings.\n\nNo notification ever leaves your phone.',
+        [
+          { text: 'Later', style: 'cancel' },
+          {
+            text: 'Open Settings',
+            onPress: () => {
+              NotificationCaptureService.openSettings();
+            },
+          },
+        ]
+      );
+    }
+  };
 
   useEffect(() => {
     if (user?.currencyPref) {
@@ -342,6 +382,50 @@ export default function ProfileScreen() {
           </View>
         </GlassCard>
         </FadeSlideIn>
+
+        {/* Local AI: Opt-In UPI Notification Auto-Capture */}
+        <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>On-Device Smart Features</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
+          <View style={styles.statusRow}>
+            <View style={styles.statusLeft}>
+              <View style={[styles.statusIndicator, { backgroundColor: notifOptIn && notifPermGranted ? colors.positive : colors.textMuted }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardLabel, { color: colors.text }]}>UPI Notification Auto-Capture</Text>
+                <Text style={[styles.cardSub, { color: colors.textMuted }]}>
+                  Opt-in • Detects bank/UPI debits locally (never leaves device)
+                </Text>
+              </View>
+            </View>
+            <Badge
+              label={!notifSupported ? 'Android' : notifOptIn && notifPermGranted ? 'Active' : notifOptIn ? 'Needs Access' : 'Off'}
+              variant={notifOptIn && notifPermGranted ? 'positive' : 'neutral'}
+              size="sm"
+            />
+          </View>
+          {notifSupported ? (
+            <View style={[styles.backupActionsRow, { borderTopColor: colors.borderLight }]}>
+              <Button
+                title={notifOptIn ? 'Disable Capture' : 'Enable Opt-In'}
+                size="sm"
+                variant={notifOptIn ? 'outline' : 'primary'}
+                leftIcon={<Feather name={notifOptIn ? 'bell-off' : 'bell'} size={14} color={notifOptIn ? colors.primary : '#FFFFFF'} />}
+                onPress={handleToggleNotifCapture}
+                style={{ flex: 1 }}
+              />
+              <Button
+                title="OS Access"
+                size="sm"
+                variant="outline"
+                leftIcon={<Feather name="settings" size={14} color={colors.primary} />}
+                onPress={async () => {
+                  await NotificationCaptureService.openSettings();
+                  setTimeout(refreshNotifCaptureState, 1200);
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          ) : null}
+        </View>
 
         {/* Currency Preferences */}
         <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>Currency Preferences</Text>

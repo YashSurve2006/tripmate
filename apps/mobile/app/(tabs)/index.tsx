@@ -12,6 +12,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { BalanceSummaryCard } from '../../src/components/common/BalanceSummaryCard';
 import { BillScannerCard } from '../../src/components/scanner/BillScannerCard';
+import { PendingUpiCaptureCard, SmartSearchBar } from '../../src/components/ai';
+import { CapturedTransactionRow, NotificationCaptureService } from '../../src/services/ai';
 import { ExpenseItem, ExpenseItemData } from '../../src/components/common/ExpenseItem';
 import { GroupCard, GroupCardData } from '../../src/components/common/GroupCard';
 import { Avatar } from '../../src/components/ui/Avatar';
@@ -37,15 +39,18 @@ export default function HomeScreen() {
   const [dateRange, setDateRange] = useState<DateRange>('THIS_MONTH');
   const [dashboardStats, setDashboardStats] = useState<any>(null);
   const [groups, setGroups] = useState<GroupCardData[]>([]);
+  const [pendingDebits, setPendingDebits] = useState<CapturedTransactionRow[]>([]);
 
   const loadData = useCallback(async () => {
     try {
-      const [stats, fetchedGroups] = await Promise.all([
+      const [stats, fetchedGroups, captured] = await Promise.all([
         api.getDashboardStats(dateRange),
         api.getGroups(),
+        NotificationCaptureService.syncCapturedDebits().catch(() => []),
       ]);
       setDashboardStats(stats);
       setGroups(fetchedGroups);
+      setPendingDebits(captured || []);
     } catch (err) {
       console.warn('Failed to fetch home dashboard data:', err);
     } finally {
@@ -53,6 +58,32 @@ export default function HomeScreen() {
       setRefreshing(false);
     }
   }, [dateRange]);
+
+  const handleAddCapturedDebit = (txn: CapturedTransactionRow) => {
+    const amountRupees = (txn.amount_paise / 100).toFixed(2);
+    const title = txn.merchant || `UPI Payment (${txn.payment_app})`;
+    const notes = txn.transaction_ref
+      ? `Auto-captured from ${txn.payment_app} • Ref ${txn.transaction_ref}`
+      : `Auto-captured from ${txn.payment_app}`;
+    router.push({
+      pathname: '/add-expense' as any,
+      params: {
+        prefillAmount: amountRupees,
+        prefillTitle: title,
+        prefillNotes: notes,
+        capturedTxnId: txn.id,
+      },
+    });
+  };
+
+  const handleDismissCapturedDebit = async (txn: CapturedTransactionRow) => {
+    try {
+      await api.updateCapturedTransactionStatus(txn.id, 'DISMISSED');
+      setPendingDebits((prev) => prev.filter((item) => item.id !== txn.id));
+    } catch (err) {
+      console.warn('Failed to dismiss captured debit:', err);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -165,6 +196,27 @@ export default function HomeScreen() {
         {/* Smart AI Bill Scanner (OCR) Primary Action */}
         <FadeSlideIn delay={80}>
           <BillScannerCard onPress={() => router.push('/bill-scanner' as any)} />
+        </FadeSlideIn>
+
+        {/* Opt-In Local UPI Debit Notification Auto-Capture Prompt */}
+        {pendingDebits.length > 0 ? (
+          <FadeSlideIn delay={90}>
+            <PendingUpiCaptureCard
+              transactions={pendingDebits}
+              currency={user?.currencyPref || 'INR'}
+              onAdd={handleAddCapturedDebit}
+              onDismiss={handleDismissCapturedDebit}
+            />
+          </FadeSlideIn>
+        ) : null}
+
+        {/* Natural-Language Offline Smart Search */}
+        <FadeSlideIn delay={100}>
+          <SmartSearchBar
+            groups={groups as any}
+            defaultCurrency={user?.currencyPref || 'INR'}
+            onPressExpense={(expenseId) => router.push(`/expenses/${expenseId}` as any)}
+          />
         </FadeSlideIn>
 
         {/* Quick Actions Shortcuts */}

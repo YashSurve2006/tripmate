@@ -4,9 +4,9 @@
 
 <br/><br/>
 
-[![GitHub Release](https://img.shields.io/github/v/release/YashSurve2006/tripmate?style=for-the-badge&color=7C3AED&labelColor=1E1B4B&logo=github)](https://github.com/YashSurve2006/tripmate/releases/tag/v1.4.0)
-[![Download APK](https://img.shields.io/badge/Download_APK-v1.4.0-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=064E3B)](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk)
-[![Tests](https://img.shields.io/badge/Tests-201_Passing-0D9488?style=for-the-badge&logo=jest&logoColor=white&labelColor=042F2E)](.)
+[![GitHub Release](https://img.shields.io/github/v/release/YashSurve2006/tripmate?style=for-the-badge&color=7C3AED&labelColor=1E1B4B&logo=github)](https://github.com/YashSurve2006/tripmate/releases/tag/v1.5.0)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.5.0_(29.5_MB)-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=064E3B)](https://github.com/YashSurve2006/tripmate/releases/download/v1.5.0/TripMate-release.apk)
+[![Tests](https://img.shields.io/badge/Tests-211_Passing-0D9488?style=for-the-badge&logo=jest&logoColor=white&labelColor=042F2E)](.)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge&labelColor=1E1B4B)](./LICENSE)
 
 <br/>
@@ -15,7 +15,7 @@
 [![Expo](https://img.shields.io/badge/Expo_SDK-58-000020?style=flat-square&logo=expo&logoColor=white)](https://expo.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Google ML Kit](https://img.shields.io/badge/Google_ML_Kit-On--Device_OCR-4285F4?style=flat-square&logo=google&logoColor=white)](https://developers.google.com/ml-kit/vision/text-recognition/v2)
-[![SQLite](https://img.shields.io/badge/SQLite-Schema_v4-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://docs.expo.dev/versions/latest/sdk/sqlite)
+[![SQLite](https://img.shields.io/badge/SQLite-Schema_v5-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://docs.expo.dev/versions/latest/sdk/sqlite)
 [![Android](https://img.shields.io/badge/Android-API_24+-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com)
 [![Hermes](https://img.shields.io/badge/Hermes-AOT_Compiled-E8272E?style=flat-square&logo=javascript&logoColor=white)](https://hermesengine.dev)
 
@@ -30,23 +30,36 @@
 
 ## 📥 Download & Release
 
-The standalone universal Android APK is compiled, R8-minified, tested, and ready from GitHub Releases.  
-**Updates cleanly in-place over `v1.3.0`, `v1.2.0`, and `v1.1.0` with zero data loss.**
+The slim **`arm64-v8a` Android APK** is compiled, R8-minified, resource-shrunk, and native-library-compressed — **81.8% smaller** (`161.9 MB → 29.5 MB`) with **every single feature intact**!  
+**Updates cleanly in-place over `v1.4.0`, `v1.3.0`, `v1.2.0`, and `v1.1.0` with zero data loss.**
 
 | Item | Details |
 |:---|:---|
-| 📦 **Release Tag** | [**`v1.4.0` Production Release**](https://github.com/YashSurve2006/tripmate/releases/tag/v1.4.0) |
-| 🚀 **Direct Download** | [**`TripMate-release.apk` (161.9 MB)**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) |
-| 🔐 **SHA-256 Checksum** | `940B4C388E508DE3AC95ED8DB8C14EBBA87A6082489E1D18794A8631D65E4513` |
+| 📦 **Release Tag** | [**`v1.5.0` Production Release**](https://github.com/YashSurve2006/tripmate/releases/tag/v1.5.0) |
+| 🚀 **Direct Download** | [**`TripMate-release.apk` (29.5 MB · `arm64-v8a`)**](https://github.com/YashSurve2006/tripmate/releases/download/v1.5.0/TripMate-release.apk) |
+| 🔐 **SHA-256 Checksum** | `CF84B239BDE48F83DFD2DA24E2714E20856CC52982F62969977FA4C7B35E4041` |
 | 🔑 **Signer Cert SHA-256** | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` |
-| 📱 **Target OS & ABIs** | Android 7.0+ (API 24–36) · `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
-| 🔒 **Privacy Guarantee** | 100% Offline · Bundled On-Device ML Kit OCR · Zero tracking |
+| 📱 **Target OS & ABI** | Android 7.0+ (API 24–36) · `arm64-v8a` (64-bit modern Android phones) |
+| 🔒 **Privacy Guarantee** | 100% Offline · Bundled On-Device ML Kit OCR & Local AI · Zero cloud calls |
 
-> **Quick Install / Safe Update:** Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) → allow *Install Unknown Apps* if prompted → tap to install. Existing users see **"Update"** and keep all SQLite groups, expenses, balances, and attached receipts intact (non-destructive migration `v3 → v4`).
+> **Quick Install / Safe Update:** Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.5.0/TripMate-release.apk) → allow *Install Unknown Apps* if prompted → tap to install. Existing users see **"Update"** and keep all SQLite groups, expenses, balances, and attached receipts intact (non-destructive migration `v4 → v5`).
 
 ---
 
-## ✨ New in `v1.4.0` — Smart Bill Scanner & One-Click UPI Pay
+## 🧠 New in `v1.5.0` — 4 Offline Local-Run AI Features + 81.8% Smaller APK
+
+| Feature | How It Works (100% On-Device) |
+|:---|:---|
+| 🔔 **UPI Notification Auto-Capture (Opt-In)** | Native Android `NotificationListenerService` reads incoming GPay, PhonePe, Paytm, BHIM, **BHIM DNS Pay / DNS Bank**, HDFC, ICICI, SBI, Axis & Kotak debit alerts locally → pops a one-tap *"Add ₹650 at Blue Tokai?"* card on Home. Ignores OTPs, credits, refunds & promos. |
+| 🍽️ **Line-Item Smart Split** | Auto-tags OCR receipt line items as **Veg / Non-Veg / Drinks / Dessert / Shared**. Tap members to assign individual dishes — GST, service charge & discount auto-prorate using Hamilton largest-remainder math in **exact integer paise**. |
+| 🔍 **Natural-Language Smart Search** | Type *"food over 500 in Goa last week"* or *"who paid for hotel?"* on Home → local parser translates straight into strictly parameterized SQLite queries with instant answer cards & filter chips. |
+| 🛡️ **Duplicate Bill & Anomaly Detector** | Automatically flags **duplicate invoice numbers**, **possible duplicate bills** (±₹1 within 24–48h or similar merchant), and **unusual spending spikes** (≥ 2.5× group/category average) before you save. |
+| 🏦 **BHIM & DNS Bank (`@okdnsbank`) Fix** | Fixed UPI URI encoding (literal `@` in `pa=`, standard `upi://pay` scheme, sanitized `pn`/`tn`, plus one-tap **Copy** fallback). |
+| 📦 **Slim `arm64-v8a` APK (29.5 MB)** | `reactNativeArchitectures=arm64-v8a`, `enableShrinkResourcesInReleaseBuilds=true`, and `expo.useLegacyPackaging=true` cut APK size from **161.9 MB → 29.5 MB** (81.8% reduction). |
+
+---
+
+## ✨ Smart Bill Scanner & One-Click UPI Pay (`v1.4.0+`)
 
 <div align="center">
 
