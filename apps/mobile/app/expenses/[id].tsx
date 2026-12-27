@@ -10,10 +10,13 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { AddDocumentModal } from '../../src/components/common/AddDocumentModal';
 import { DocumentItem } from '../../src/components/common/DocumentItem';
 import { DocumentViewerModal } from '../../src/components/common/DocumentViewerModal';
+import { PartialSettlementModal, SettlementMode } from '../../src/components/common/PartialSettlementModal';
+import { useAuth } from '../../src/context/AuthContext';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { Badge } from '../../src/components/ui/Badge';
 import { Button } from '../../src/components/ui/Button';
@@ -30,6 +33,8 @@ import { buildExpenseSplitMessage } from '../../src/utils/whatsapp';
 
 export default function ExpenseDetailsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, isDark } = useTheme();
 
@@ -42,6 +47,14 @@ export default function ExpenseDetailsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState<GroupDocumentRow | null>(null);
   const [addDocVisible, setAddDocVisible] = useState(false);
+  const [upiModalTarget, setUpiModalTarget] = useState<{
+    fromId: string;
+    fromName: string;
+    toId: string;
+    toName: string;
+    toUpiId?: string | null;
+    amountPaise: number;
+  } | null>(null);
 
   // WhatsApp Reminder State
   const [whatsappModalVisible, setWhatsappModalVisible] = useState(false);
@@ -157,7 +170,10 @@ export default function ExpenseDetailsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 24) + 56 },
+        ]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {/* Main Hero Card */}
@@ -179,7 +195,7 @@ export default function ExpenseDetailsScreen() {
             {formatCurrency(expense.amountPaise, expense.currency)}
           </Text>
 
-          <View style={styles.tagRow}>
+          <View style={[styles.tagRow, { flexWrap: 'wrap', justifyContent: 'center' }]}>
             <Badge label={expense.category.replace(/_/g, ' ')} variant="primary" size="sm" />
             <Text style={[styles.dateText, { color: colors.textMuted }]}>
               {new Date(expense.date).toLocaleDateString('en-IN', {
@@ -205,13 +221,58 @@ export default function ExpenseDetailsScreen() {
               <Ionicons name="logo-whatsapp" size={13} color="#25D366" />
               <Text style={styles.heroWhatsAppBtnText}>Share Bill</Text>
             </TouchableOpacity>
+
+            {(expense.currency || 'INR') === 'INR' && (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  const payerMember = (group?.members || []).find(
+                    (m: any) => (m.userId || m.id) === expense.payerId
+                  );
+                  const mySplit = (expense.splits || []).find(
+                    (s: any) => s.userId === user?.id
+                  );
+                  const nonPayerSplit = (expense.splits || []).find(
+                    (s: any) => s.userId !== expense.payerId && s.amountPaise > 0
+                  );
+                  if (!expense.isCurrentUserPayer && mySplit && mySplit.amountPaise > 0) {
+                    setUpiModalTarget({
+                      fromId: user?.id || '',
+                      fromName: user?.name || 'You',
+                      toId: expense.payerId,
+                      toName: expense.payerName || 'Payer',
+                      toUpiId: payerMember?.upiId || null,
+                      amountPaise: mySplit.amountPaise,
+                    });
+                  } else if (nonPayerSplit) {
+                    const debtorMember = (group?.members || []).find(
+                      (m: any) => (m.userId || m.id) === nonPayerSplit.userId
+                    );
+                    setUpiModalTarget({
+                      fromId: nonPayerSplit.userId,
+                      fromName: debtorMember?.name || nonPayerSplit.userName || 'Member',
+                      toId: expense.payerId,
+                      toName: expense.payerName || 'You',
+                      toUpiId: payerMember?.upiId || user?.upiId || null,
+                      amountPaise: nonPayerSplit.amountPaise,
+                    });
+                  } else {
+                    router.push(`/groups/${expense.groupId}` as any);
+                  }
+                }}
+                style={[styles.heroUpiBtn, { backgroundColor: colors.primaryMuted }]}
+              >
+                <MaterialCommunityIcons name="bank-transfer" size={14} color={colors.primary} />
+                <Text style={[styles.heroUpiBtnText, { color: colors.primary }]}>UPI Pay</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
-          {expense.notes && (
+          {expense.notes ? (
             <View style={[styles.notesContainer, { backgroundColor: colors.surfaceAlt }]}>
               <Text style={[styles.notesText, { color: colors.textSecondary }]}>{expense.notes}</Text>
             </View>
-          )}
+          ) : null}
         </View>
 
         {/* Payer Section */}
@@ -257,6 +318,28 @@ export default function ExpenseDetailsScreen() {
                   <Text style={[styles.splitAmount, { color: colors.text }]}>
                     {formatCurrency(s.amountPaise, expense.currency)}
                   </Text>
+                  {s.userId !== expense.payerId && s.amountPaise > 0 && (expense.currency || 'INR') === 'INR' && (
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        const payerMember = (group?.members || []).find(
+                          (m: any) => (m.userId || m.id) === expense.payerId
+                        );
+                        setUpiModalTarget({
+                          fromId: s.userId,
+                          fromName: s.userName || 'Member',
+                          toId: expense.payerId,
+                          toName: expense.payerName || 'Payer',
+                          toUpiId: payerMember?.upiId || null,
+                          amountPaise: s.amountPaise,
+                        });
+                      }}
+                      style={[styles.splitUpiBtn, { backgroundColor: colors.primaryMuted }]}
+                      accessibilityLabel="Pay or Settle via UPI"
+                    >
+                      <Text style={[styles.splitUpiBtnText, { color: colors.primary }]}>UPI</Text>
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => {
@@ -293,6 +376,122 @@ export default function ExpenseDetailsScreen() {
           )}
         </View>
 
+
+        {/* OCR Scanned Bill Metadata & Tax / Item Breakdown */}
+        {(expense.merchantName ||
+          expense.invoiceNumber ||
+          expense.billTime ||
+          expense.subtotalPaise ||
+          expense.taxPaise ||
+          expense.discountPaise ||
+          expense.serviceChargePaise ||
+          (expense.lineItems && expense.lineItems.length > 0)) && (
+          <>
+            <Text style={[styles.sectionHeading, { color: colors.textSecondary }]}>
+              Scanned Receipt Details
+            </Text>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderLight },
+              ]}
+            >
+              {expense.merchantName && (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Merchant</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>{expense.merchantName}</Text>
+                </View>
+              )}
+              {expense.billTime && (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Bill Time</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>{expense.billTime}</Text>
+                </View>
+              )}
+              {expense.invoiceNumber && (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Invoice No.</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>{expense.invoiceNumber}</Text>
+                </View>
+              )}
+              {expense.subtotalPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Subtotal</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.subtotalPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.cgstPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>CGST</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.cgstPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.sgstPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>SGST</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.sgstPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.igstPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>IGST</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.igstPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.taxPaise && !expense.cgstPaise && !expense.sgstPaise && !expense.igstPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>GST / Tax</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.taxPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.serviceChargePaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Service Charge</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.text }]}>
+                    {formatCurrency(expense.serviceChargePaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+              {expense.discountPaise ? (
+                <View style={styles.ocrDetailRow}>
+                  <Text style={[styles.ocrDetailLabel, { color: colors.textMuted }]}>Discount</Text>
+                  <Text style={[styles.ocrDetailValue, { color: colors.positive }]}>
+                    -{formatCurrency(expense.discountPaise, expense.currency)}
+                  </Text>
+                </View>
+              ) : null}
+
+              {expense.lineItems && expense.lineItems.length > 0 && (
+                <View style={[styles.ocrItemsSection, { borderTopColor: colors.borderLight }]}>
+                  <Text style={[styles.ocrItemsHeading, { color: colors.textSecondary }]}>
+                    Line Items ({expense.lineItems.length})
+                  </Text>
+                  {expense.lineItems.map((li: any) => (
+                    <View key={li.id} style={styles.ocrItemRow}>
+                      <Text style={[styles.ocrItemName, { color: colors.text }]} numberOfLines={1}>
+                        {li.quantity && li.quantity !== 1 ? `${li.quantity}× ` : ''}
+                        {li.name}
+                      </Text>
+                      <Text style={[styles.ocrItemPrice, { color: colors.text }]}>
+                        {formatCurrency(li.totalPricePaise, expense.currency)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          </>
+        )}
 
         {/* Associated Receipts & Invoices */}
         <View style={styles.sectionHeaderRow}>
@@ -388,6 +587,39 @@ export default function ExpenseDetailsScreen() {
         onConfirm={handleDeleteExpense}
         onCancel={() => setDeleteConfirmVisible(false)}
       />
+
+      {/* One-Click UPI Payment & Settlement Modal */}
+      {upiModalTarget && (
+        <PartialSettlementModal
+          visible={!!upiModalTarget}
+          payerName={upiModalTarget.fromName}
+          payeeName={upiModalTarget.toName}
+          payeeUpiId={upiModalTarget.toUpiId}
+          groupName={group?.name}
+          maxAmountPaise={upiModalTarget.amountPaise}
+          currency={expense.currency || 'INR'}
+          onClose={() => setUpiModalTarget(null)}
+          onSubmit={async (amountPaise: number, mode: SettlementMode, note?: string) => {
+            await api.createSettlement({
+              groupId: expense.groupId,
+              payerId: upiModalTarget.fromId,
+              payeeId: upiModalTarget.toId,
+              amountPaise,
+              currency: expense.currency || 'INR',
+              notes: note || `UPI settlement for "${expense.title}"`,
+              status: mode === 'INSTANT' ? 'CONFIRMED' : 'PENDING',
+            });
+            setUpiModalTarget(null);
+            await loadExpense();
+            Alert.alert(
+              mode === 'INSTANT' ? 'Payment Recorded' : 'Confirmation Requested',
+              mode === 'INSTANT'
+                ? 'Payment recorded and balances updated.'
+                : 'Payment is pending recipient confirmation.'
+            );
+          }}
+        />
+      )}
 
       {/* WhatsApp Split Reminder Modal */}
       {whatsappTarget && (
@@ -604,6 +836,71 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#15803D',
+  },
+  heroUpiBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    gap: 4,
+  },
+  heroUpiBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  splitUpiBtn: {
+    height: 28,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splitUpiBtnText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  ocrDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 5,
+    gap: Spacing.md,
+  },
+  ocrDetailLabel: {
+    ...Typography.caption,
+  },
+  ocrDetailValue: {
+    ...Typography.caption,
+    fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  ocrItemsSection: {
+    marginTop: Spacing.sm,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    gap: 5,
+  },
+  ocrItemsHeading: {
+    ...Typography.tiny,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  ocrItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  ocrItemName: {
+    ...Typography.caption,
+    flex: 1,
+  },
+  ocrItemPrice: {
+    ...Typography.caption,
+    fontWeight: '600',
   },
 });
 

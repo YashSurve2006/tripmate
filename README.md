@@ -10,9 +10,9 @@
 
 <br/>
 
-[![GitHub Release](https://img.shields.io/github/v/release/YashSurve2006/tripmate?style=for-the-badge&color=7C3AED&labelColor=1E1B4B&logo=github)](https://github.com/YashSurve2006/tripmate/releases/tag/v1.3.0)
-[![Download APK](https://img.shields.io/badge/Download_APK-v1.3.0-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=064E3B)](https://github.com/YashSurve2006/tripmate/releases/download/v1.3.0/TripMate-release.apk)
-[![Tests](https://img.shields.io/badge/Tests-141_Total-0D9488?style=for-the-badge&logo=jest&logoColor=white&labelColor=042F2E)](.)
+[![GitHub Release](https://img.shields.io/github/v/release/YashSurve2006/tripmate?style=for-the-badge&color=7C3AED&labelColor=1E1B4B&logo=github)](https://github.com/YashSurve2006/tripmate/releases/tag/v1.4.0)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.4.0-10B981?style=for-the-badge&logo=android&logoColor=white&labelColor=064E3B)](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk)
+[![Tests](https://img.shields.io/badge/Tests-201_Passing-0D9488?style=for-the-badge&logo=jest&logoColor=white&labelColor=042F2E)](.)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge&labelColor=1E1B4B)](./LICENSE)
 
 <br/>
@@ -20,8 +20,9 @@
 [![React Native](https://img.shields.io/badge/React_Native-0.88-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://reactnative.dev)
 [![Expo](https://img.shields.io/badge/Expo_SDK-58-000020?style=flat-square&logo=expo&logoColor=white)](https://expo.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![SQLite](https://img.shields.io/badge/SQLite-Offline_DB-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://docs.expo.dev/versions/latest/sdk/sqlite)
-[![Android](https://img.shields.io/badge/Android-API_26+-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com)
+[![Google ML Kit](https://img.shields.io/badge/Google_ML_Kit-On--Device_OCR-4285F4?style=flat-square&logo=google&logoColor=white)](https://developers.google.com/ml-kit/vision/text-recognition/v2)
+[![SQLite](https://img.shields.io/badge/SQLite-Schema_v4-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://docs.expo.dev/versions/latest/sdk/sqlite)
+[![Android](https://img.shields.io/badge/Android-API_24+-3DDC84?style=flat-square&logo=android&logoColor=white)](https://www.android.com)
 [![Hermes](https://img.shields.io/badge/Hermes-AOT_Compiled-E8272E?style=flat-square&logo=javascript&logoColor=white)](https://hermesengine.dev)
 
 </div>
@@ -30,20 +31,21 @@
 
 ## 📥 Download & Release
 
-The production Android APK is built, tested, and available directly from GitHub Releases.
+The production Android APK is built, tested, and available directly from GitHub Releases. **Updates cleanly in-place over `v1.3.0`, `v1.2.0`, and `v1.1.0` with zero data loss.**
 
 | Item | Details |
 |:---|:---|
-| 📦 **Release Tag** | [**`v1.3.0` Production Release**](https://github.com/YashSurve2006/tripmate/releases/tag/v1.3.0) |
-| 🚀 **Direct Download** | [**`TripMate-release.apk` (99.6 MB)**](https://github.com/YashSurve2006/tripmate/releases/download/v1.3.0/TripMate-release.apk) |
-| 🔐 **SHA-256 Checksum** | `5895DACC959053BB61C889AF9B74EDF210328546200EE30E576EE0BA45572D89` |
-| 📱 **Target OS** | Android 8.0+ (API 26–36) • `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
-| 🔒 **Privacy Guarantee** | 100% Offline • Zero tracking • All data stays inside local SQLite |
+| 📦 **Release Tag** | [**`v1.4.0` Production Release**](https://github.com/YashSurve2006/tripmate/releases/tag/v1.4.0) |
+| 🚀 **Direct Download** | [**`TripMate-release.apk` (161.9 MB)**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) |
+| 🔐 **SHA-256 Checksum** | `940B4C388E508DE3AC95ED8DB8C14EBBA87A6082489E1D18794A8631D65E4513` |
+| 🔑 **Signer Cert SHA-256** | `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c` |
+| 📱 **Target OS** | Android 7.0+ (API 24–36) • `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` |
+| 🔒 **Privacy Guarantee** | 100% Offline • Bundled On-Device ML Kit OCR • Zero tracking |
 
-### ⚡ Quick Install on Phone
-1. Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.3.0/TripMate-release.apk) on your Android device.
+### ⚡ Quick Install or Safe In-Place Update on Phone
+1. Download [**`TripMate-release.apk`**](https://github.com/YashSurve2006/tripmate/releases/download/v1.4.0/TripMate-release.apk) on your Android device.
 2. If prompted, enable **Install Unknown Apps** in Android settings for your browser or file manager.
-3. Tap the downloaded APK to install. The app launches immediately without any login or cloud account.
+3. Tap the APK to install — existing users see **"Update"** and keep all SQLite groups, expenses, balances, and attached receipts intact (non-destructive migration `v3 → v4`).
 
 ---
 
@@ -118,11 +120,14 @@ The production Android APK is built, tested, and available directly from GitHub 
 
 ## ⚡ Core Features
 
-- **100% Offline SQLite**: Zero cloud sync required. All trips, expenses, splits, settlements, and member details reside strictly in your phone's internal storage (`expo-sqlite`).
-- **One-Tap JSON Backup & Restore**: Export a full snapshot of your SQLite database as `.json` and safely merge-restore it anytime without deleting existing records.
+- **Smart AI Bill Scanner (On-Device Google ML Kit OCR)**: 100% offline receipt scanning powered by bundled `com.google.mlkit:text-recognition:16.0.1` + Google Play Services **ML Kit Document Scanner** (`edge detection`, perspective crop & shadow removal). Capture via live camera (`expo-camera` with flash & rotate), Gallery (`JPEG/PNG/WebP`), or digital **PDF invoices** (offline Android `PdfRenderer` up to 3 pages).
+- **Intelligent Indian Receipt Parser**: Spatial bounding-box row reconstruction extracting **16 fields** — Merchant, Grand Total (with ambiguity warning & ranked candidates), Subtotal, GST, CGST, SGST, IGST, Service Charge, Discount, Round Off, Date (`DD/MM/YYYY`, `DD-MM-YYYY`, `DD Mon YYYY`), Time (12h/24h), Invoice #, Currency (`₹`/`INR`/`Rs.`), GSTIN, Payment Method (`UPI`/`CARD`/`CASH`), and individual line items — with field-level confidence badges (`High`, `Verify`, `Low`, `Not found`) and arithmetic cross-verification.
+- **Seamless Scan → Split → Save Flow**: Review & edit extracted values, pinch-to-zoom the preserved original receipt stored in `documentDirectory/receipts/`, select a real SQLite group, explicitly multi-select **only** participating members (no auto-select all), split equally or custom in exact integer paise, confirm, and persist atomically into SQLite v4.
+- **100% Offline SQLite (Schema v4)**: Zero cloud sync required. Non-destructive versioned `PRAGMA user_version` migrations with 14 additive OCR columns + `expense_line_items` table, `WAL` mode, foreign keys, and 18+ indexes.
+- **One-Tap JSON Backup & Restore**: Export a full snapshot of your SQLite database as `.json` (including scanned OCR metadata and line items) and safely merge-restore it anytime without deleting existing records.
 - **Exact Minor-Unit Math**: Calculates every transaction in integer **paise** to eliminate floating-point drift.
 - **Full Expense CRUD & Splitting**: Create, **edit**, and delete expenses with Equal or Custom exact-paise allocations, live remaining indicators, and zero-share member exclusion.
-- **Partial Settlements & UPI Pay**: Pay debts incrementally (custom amounts or 25% / 50% / 75% / Full) with Instant or Request-Confirmation modes, debt reservation, and one-tap **`upi://pay`** deep-linking to GPay, PhonePe, Paytm, or BHIM.
+- **Partial Settlements & Enhanced One-Click UPI Pay**: Pay debts incrementally (custom amounts or 25% / 50% / 75% / Full) with Instant or Request-Confirmation modes, debt reservation, Android 11–16 `<queries>` intent visibility, and one-tap **`upi://pay`** deep-linking to GPay, PhonePe, Paytm, or BHIM directly from **Expense Breakdown**, per-member split pills, **Group Balances (`Pay / UPI`)**, and Home's **Quick Settle via UPI** card.
 - **Two-Way Bills & Receipts Vault**: Attach bills directly inside Expense Details or from the group Documents tab (Camera / Gallery / PDF), jump between Bills and Expenses both ways, and safely preserve unlinked files.
 - **Interactive Insights & Analytics**: Date-range (`7 Days` / `This Month` / `Last Month` / `All Time`) and group filters, gradient hero KPIs, tap-to-inspect Spending Trend bar chart, stacked Category Distribution chart, Spend by Group comparison, and Top Contributors leaderboard.
 - **Styled 10-Sheet Excel Export (`xlsx-js-style`)**: Export executive-ready `.xlsx` workbooks with colored sheet headers, zebra rows, crisp borders, currency formatting, bold `=SUM()` totals, and color-coded status pills.
@@ -130,9 +135,30 @@ The production Android APK is built, tested, and available directly from GitHub 
 - **Safe Group Management**: Live search & category filters across Groups and Expenses, manual member management & archival, one-tap **Clear Bills & Expenses**, and **Delete Group** with safe cascade cleanup.
 - **Direct WhatsApp Reminders**: Direct `https://wa.me/` deep-linking with international phone number normalization (e.g. `+91 88507 06982` → `918850706982`) and dynamic, pre-filled split and settlement messages.
 - **Smart Settle-Up**: Greedy debt simplification reduces complex group debts into the fewest possible bilateral transfers.
-- **10-Sheet Excel (.xlsx) Export**: Generates professional OpenXML spreadsheets with genuine `=SUM()` formulas and individual balance ledgers.
-- **Document & Bill Vault**: Attach receipts, tickets, and bills via Camera, Gallery, or PDF, safely isolated per group.
-- **Modern Responsive Design**: Polished 2×2 quick-action grid, unified currency input, and OLED Dark/Light themes.
+
+---
+
+## 🧾 Smart Bill Scanner (On-Device OCR)
+
+```text
+Home Dashboard → Smart Bill Scanner
+  ├── Smart Auto-Scan (ML Kit Document Scanner: edge detection & perspective crop)
+  ├── Live Camera Capture (expo-camera preview, flash toggle, rotate)
+  ├── Upload from Gallery (JPEG / JPG / PNG / WebP)
+  └── Import PDF Receipt (offline Android PdfRenderer → ML Kit OCR)
+        ↓
+Native Image Quality Check (blur, lighting, contrast, resolution) + Enhancement
+        ↓
+Bundled Google ML Kit Text Recognition (100% offline, ~0.5s on device)
+        ↓
+Spatial Row Reconstruction & Intelligent Receipt Parser (16 fields + confidence)
+        ↓
+Review & Edit (pinch-to-zoom original bill, multi-total picker, line items)
+        ↓
+Group Selector → Explicit Member Multi-Select → Payer & Category → Equal/Custom Split
+        ↓
+Final Confirmation → Atomic SQLite v4 Transaction (balances, history & dashboard updated)
+```
 
 ---
 
@@ -271,8 +297,8 @@ npm install
 # 2. Run TypeScript checks across all workspaces (mobile, shared, backend)
 npm run typecheck
 
-# 3. Run all test suites (the repository currently contains approximately 197 tests; verify the passing count by running the command)
-npm test
+# 3. Run all test suites (40 shared + 97 E2E + 64 OCR = 201 tests, plus backend when installed)
+npm run test:shared && npm run test:e2e && npm run test:ocr
 
 # 4. Start local development Metro bundler
 npm run start:mobile

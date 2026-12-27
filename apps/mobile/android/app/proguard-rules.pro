@@ -11,4 +11,10 @@
 -keep class com.swmansion.reanimated.** { *; }
 -keep class com.facebook.react.turbomodule.** { *; }
 
+# TripMate on-device Google ML Kit OCR & Document Scanner
+-keep class com.tripmate.app.ocr.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.vision.** { *; }
+-dontwarn com.google.mlkit.**
+
 # Add any project specific keep options here:

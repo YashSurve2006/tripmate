@@ -34,7 +34,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
   const isOwes = group.myNetBalancePaise < 0;
 
   // Budget progress calculation
-  const hasBudget = group.budgetPaise && group.budgetPaise > 0;
+  const hasBudget = Boolean(group.budgetPaise && group.budgetPaise > 0);
   const budgetRatio = hasBudget ? group.totalSpentPaise / group.budgetPaise! : 0;
   const budgetPercent = Math.min(Math.round(budgetRatio * 100), 100);
   const isBudgetWarning = budgetPercent >= 80;
@@ -78,7 +78,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
             <Text style={[styles.groupName, { color: colors.text }]} numberOfLines={1}>
               {group.name}
             </Text>
-            {group.startDate && (
+            {group.startDate ? (
               <Text style={[styles.dateText, { color: colors.textMuted }]}>
                 {new Date(group.startDate).toLocaleDateString('en-IN', {
                   month: 'short',
@@ -91,7 +91,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group, onPress }) => {
                     })}`
                   : ''}
               </Text>
-            )}
+            ) : null}
           </View>
         </View>
 

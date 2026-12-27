@@ -56,6 +56,9 @@ function AppNavigation() {
           name="add-expense"
           options={{ presentation: 'modal', animation: 'slide_from_bottom', headerShown: false }}
         />
+        <Stack.Screen name="bill-scanner/index" options={{ headerShown: false }} />
+        <Stack.Screen name="bill-scanner/camera" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="bill-scanner/review" options={{ headerShown: false }} />
       </Stack>
     </>
   );

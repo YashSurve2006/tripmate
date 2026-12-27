@@ -325,7 +325,7 @@ export default function GroupDetailsScreen() {
   }
 
   // Budget calculations
-  const hasBudget = group.budgetPaise && group.budgetPaise > 0;
+  const hasBudget = Boolean(group.budgetPaise && group.budgetPaise > 0);
   const budgetRatio = hasBudget ? (group.totalSpentPaise || 0) / group.budgetPaise : 0;
   const budgetPercent = Math.min(Math.round(budgetRatio * 100), 100);
   const isBudgetWarning = budgetPercent >= 80;
@@ -382,9 +382,9 @@ export default function GroupDetailsScreen() {
           <View style={styles.heroTopRow}>
             <View style={{ flex: 1, marginRight: Spacing.sm }}>
               <Text style={[styles.heroTitle, { color: colors.text }]}>{group.name}</Text>
-              {group.description && (
+              {group.description ? (
                 <Text style={[styles.heroDesc, { color: colors.textMuted }]}>{group.description}</Text>
-              )}
+              ) : null}
             </View>
             <Badge label={group.type} variant="primary" />
           </View>
@@ -415,7 +415,7 @@ export default function GroupDetailsScreen() {
               >
                 {myNetBalance === 0
                   ? 'Settled up ✔'
-                  : (myNetBalance > 0 ? '+' : '') + formatCurrency(Math.abs(myNetBalance), group.currency, { showSign: true })}
+                  : formatCurrency(myNetBalance, group.currency, { showSign: true })}
               </Text>
             </View>
           </View>
@@ -868,7 +868,7 @@ export default function GroupDetailsScreen() {
                           const availablePaise = Math.max(0, t.amount - pendingForPair);
                           return availablePaise > 0 ? (
                             <Button
-                              title="Settle"
+                              title={isDebtor ? 'Pay / UPI' : 'Settle / UPI'}
                               size="sm"
                               variant={isDebtor ? 'primary' : 'outline'}
                               onPress={() => {
@@ -1165,8 +1165,8 @@ export default function GroupDetailsScreen() {
           payerName={selectedTransfer.fromName}
           payeeName={selectedTransfer.toName}
           payeeUpiId={
-            (detailedMembers.find((m) => m.userId === selectedTransfer.toUserId) as any)?.upiId ||
-            (group.members || []).find((m: any) => (m.userId || m.id) === selectedTransfer.toUserId)?.upiId ||
+            (detailedMembers.find((m) => m.userId === selectedTransfer.toId) as any)?.upiId ||
+            (group.members || []).find((m: any) => (m.userId || m.id) === selectedTransfer.toId)?.upiId ||
             null
           }
           groupName={group.name}

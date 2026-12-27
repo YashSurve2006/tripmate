@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-27
+
+### Added
+- **Smart AI Bill Scanner (100% On-Device Google ML Kit OCR)**:
+  - Native Android Kotlin module (`TripMateOcrModule.kt` / `TripMateOcrPackage.kt`) using bundled `com.google.mlkit:text-recognition:16.0.1` — runs completely offline with zero cloud APIs or mock data.
+  - **Smart Auto-Scan** powered by Google Play Services ML Kit Document Scanner (`16.0.0`) for automatic bill boundary detection, perspective correction, cropping, and shadow removal.
+  - **Live Camera Capture** screen (`expo-camera` SDK 58) with live preview, flash control (`off`/`on`/`auto`), receipt framing overlay, capture confirmation, 90° rotation, retake, and permission-denied recovery.
+  - **Gallery & PDF Receipt Support**: Import JPEG/JPG/PNG/WebP photos or digital PDF receipts (rendered offline up to 3 pages via Android `PdfRenderer` + ML Kit OCR).
+  - **Native Image Quality & Preprocessing Pipeline**: Real Laplacian sharpness/blur, brightness, contrast, and resolution analysis plus non-destructive EXIF rotation, resize, contrast/brightness normalization, and optional grayscale enhancement (`documentDirectory/receipts/` permanently preserves the untouched original image).
+  - **Expo Config Plugin (`withTripMateOcr.js`)**: Re-applies `CAMERA` permissions, ML Kit Gradle dependencies, `MainApplication` registration, ProGuard keep rules, and Android 11–16 UPI `<queries>` schemes on `expo prebuild`.
+- **Intelligent Indian Receipt Parser & Confidence Engine**:
+  - Spatial bounding-box row reconstruction aligning separate left/right columns on thermal receipts.
+  - Extracts Merchant Name, Grand Total (with ambiguity detection & ranked candidates), Subtotal, GST, CGST, SGST, IGST, Service Charge, Discount, Round Off, Bill Date (`DD/MM/YYYY`, `DD-MM-YYYY`, `DD Mon YYYY`, ISO), Bill Time (12h/24h), Invoice #, Currency (`₹`/`INR`/`Rs.`), GSTIN, Payment Method (`UPI`/`CARD`/`CASH`), suggested category, and individual line items.
+  - Guards against confusing phone numbers, GSTINs, FSSAI numbers, percentages, PIN codes, discounts, `You Saved`, `Total Qty`, `Cash Tendered`, or `Change` with the payable bill total.
+  - Field-level confidence indicators (`High`, `Verify`, `Low`, `Not found`), arithmetic cross-verification, recoverable mid-scan session (`AsyncStorage`), and collapsible Raw OCR Text viewer.
+- **Smart Expense Review, Group & Explicit Member Multi-Select Flow**:
+  - Full-screen pinch-to-zoom & pan `BillImagePreview` with Rotate, Retake, Replace, and Remove controls.
+  - Searchable `GroupSelector` loading live SQLite groups, `MemberMultiSelector` starting with **no** members auto-selected (`Select All` / `Clear`), payer selector, auto-suggested editable category chips, `ExpenseSplitPreview` (exact paise Equal & Custom splits), and `ScanConfirmationModal` with duplicate-tap protection and atomic rollback.
+- **Database Upgraded to Schema v4 (Non-Destructive)**:
+  - Added 14 additive OCR metadata columns to `expenses` (`merchant_name`, `bill_time`, `invoice_number`, `subtotal_paise`, `tax_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `service_charge_paise`, `discount_paise`, `ocr_raw_text`, `ocr_metadata_json`, `ocr_confidence`, `scan_source`).
+  - Added `expense_line_items` table (`ON DELETE CASCADE` + index) and updated `getExpenses`, `createExpense` (atomic document + expense + splits + line items transaction), `deleteExpense`, `clearGroupExpenses`, and JSON Backup & Restore.
+- **Enhanced One-Click UPI Pay Everywhere**:
+  - Added **`UPI Pay`** pill button right on **Expense Breakdown** hero card and **`UPI`** pill button on every non-payer member split row.
+  - Updated Group **Balances** buttons to **`Pay / UPI`** / **`Settle / UPI`**.
+  - Added Android 11–16 `<queries>` intent visibility (`upi`, `tez`, `phonepe`, `paytmmp`, `bhim`) and direct `Linking.openURL` fallback inside `src/utils/upi.ts`.
+- **OCR Test Suite & Verification**: Added `npm run test:ocr` with **64 unit & integration tests** covering Indian GST restaurants, hotel invoices, cafes, supermarkets, spatial bounding-box reconstruction, ambiguous totals, fuel receipts, sparse blurry receipts, and exact paise split invariants (**201/201 executed tests passing**, **0 TypeScript errors**).
+- **Production Android Release v1.4.0 (versionCode 5)**: Universal R8-minified APK across all 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), verified identical signing certificate for zero-data-loss in-place updates (`SHA-256: 940B4C388E508DE3AC95ED8DB8C14EBBA87A6082489E1D18794A8631D65E4513`, `169,776,216 bytes` / `161.9 MB`).
+
+### Fixed
+- Fixed pre-existing React Native crash (`Text strings must be rendered within a <Text> component.`) when `budgetPaise === 0` or empty description/notes rendered inside `<View>` across `GroupCard`, `GroupDetailsScreen`, and `ExpenseDetailsScreen`.
+- Fixed `++₹` double-plus balance display on `GroupDetailsScreen`.
+- Fixed `selectedTransfer.toUserId` → `selectedTransfer.toId` bug in `GroupDetailsScreen` so saved member UPI IDs properly pre-fill in `PartialSettlementModal`.
+- Fixed Android 3-button navigation bar overlapping bottom content on `ExpenseDetailsScreen` and `ExpenseReviewScreen` using `useSafeAreaInsets()`.
+- Added thermal OCR trailing decimal typo tolerance (`400.0e` → `400.00`) in line-item `qty × rate` extraction, caught during live on-device testing on Android 16 (`I2407`, 495 ms scan, 90% confidence).
+
 ## [1.3.0] - 2026-12-26
 
 ### Added

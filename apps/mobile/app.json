@@ -2,7 +2,7 @@
   "expo": {
     "name": "TripMate",
     "slug": "tripmate",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/tripmate-app-icon.png",
     "scheme": "tripmate",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.tripmate.app",
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#160B37",
         "foregroundImage": "./assets/images/tripmate-app-icon-foreground.png",
@@ -36,7 +37,20 @@
           "backgroundColor": "#7C3AED"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "TripMate needs camera access to scan bills and receipts."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TripMate needs photo library access to import bill images for OCR."
+        }
+      ],
+      "./plugins/withTripMateOcr"
     ],
     "experiments": {
       "typedRoutes": true

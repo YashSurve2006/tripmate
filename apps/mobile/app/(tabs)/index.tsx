@@ -11,6 +11,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { BalanceSummaryCard } from '../../src/components/common/BalanceSummaryCard';
+import { BillScannerCard } from '../../src/components/scanner/BillScannerCard';
 import { ExpenseItem, ExpenseItemData } from '../../src/components/common/ExpenseItem';
 import { GroupCard, GroupCardData } from '../../src/components/common/GroupCard';
 import { Avatar } from '../../src/components/ui/Avatar';
@@ -159,6 +160,11 @@ export default function HomeScreen() {
             currency={user?.currencyPref || 'INR'}
             rangeLabel={`Total spent (${rangeLabels[dateRange].toLowerCase()})`}
           />
+        </FadeSlideIn>
+
+        {/* Smart AI Bill Scanner (OCR) Primary Action */}
+        <FadeSlideIn delay={80}>
+          <BillScannerCard onPress={() => router.push('/bill-scanner' as any)} />
         </FadeSlideIn>
 
         {/* Quick Actions Shortcuts */}

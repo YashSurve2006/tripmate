@@ -221,6 +221,37 @@ export class OfflineFirstRepository {
     customSplits?: { userId: string; amountPaise: number }[];
     notes?: string;
     attachedDocId?: string | null;
+    receiptUrl?: string | null;
+    merchantName?: string | null;
+    billTime?: string | null;
+    invoiceNumber?: string | null;
+    subtotalPaise?: number | null;
+    taxPaise?: number | null;
+    cgstPaise?: number | null;
+    sgstPaise?: number | null;
+    igstPaise?: number | null;
+    serviceChargePaise?: number | null;
+    discountPaise?: number | null;
+    ocrRawText?: string | null;
+    ocrMetadataJson?: string | null;
+    ocrConfidence?: number | null;
+    scanSource?: string | null;
+    lineItems?: Array<{
+      name: string;
+      quantity: number;
+      unitPricePaise?: number | null;
+      totalPricePaise: number;
+      confidence?: number | null;
+    }>;
+    attachedDocumentData?: {
+      title: string;
+      originalFilename: string;
+      storagePath: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      category: 'FOOD' | 'HOTEL' | 'TRANSPORT' | 'TICKETS' | 'SHOPPING' | 'UTILITIES' | 'OTHER';
+      notes?: string | null;
+    } | null;
   }): Promise<any> {
     await this.init();
     return dbService.createExpense(expenseInput);

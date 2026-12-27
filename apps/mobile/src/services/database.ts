@@ -15,7 +15,7 @@ import {
 } from './export/types';
 
 const DB_NAME = 'tripmate.db';
-const CURRENT_DB_VERSION = 3;
+const CURRENT_DB_VERSION = 4;
 const WEB_STORAGE_PREFIX = '@tripmate:sqlite_fallback:';
 
 export interface UserRow {
@@ -69,6 +69,16 @@ export interface GroupMemberRow {
   participated_expense_count?: number;
 }
 
+export interface ExpenseLineItemRow {
+  id: string;
+  expense_id: string;
+  name: string;
+  quantity: number;
+  unit_price_paise?: number | null;
+  total_price_paise: number;
+  confidence?: number | null;
+}
+
 export interface ExpenseRow {
   id: string;
   group_id: string;
@@ -79,6 +89,20 @@ export interface ExpenseRow {
   category: string;
   date: string;
   receipt_url?: string | null;
+  merchant_name?: string | null;
+  bill_time?: string | null;
+  invoice_number?: string | null;
+  subtotal_paise?: number | null;
+  tax_paise?: number | null;
+  cgst_paise?: number | null;
+  sgst_paise?: number | null;
+  igst_paise?: number | null;
+  service_charge_paise?: number | null;
+  discount_paise?: number | null;
+  ocr_raw_text?: string | null;
+  ocr_metadata_json?: string | null;
+  ocr_confidence?: number | null;
+  scan_source?: string | null;
   created_by_id: string;
   created_at: string;
   payer_id?: string;
@@ -354,6 +378,39 @@ class DatabaseService {
       await this.addColumnIfMissing('groups', 'updated_at', 'TEXT');
       await this.addColumnIfMissing('users', 'updated_at', 'TEXT');
       await recordMigration(3, 'audit_timestamps_and_upi_settlement_fields');
+    }
+
+    // v4: Smart Bill Scanner (OCR) metadata columns + expense_line_items table (100% additive)
+    if (currentVersion < 4) {
+      await this.addColumnIfMissing('expenses', 'merchant_name', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'bill_time', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'invoice_number', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'subtotal_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'tax_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'cgst_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'sgst_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'igst_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'service_charge_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'discount_paise', 'INTEGER');
+      await this.addColumnIfMissing('expenses', 'ocr_raw_text', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'ocr_metadata_json', 'TEXT');
+      await this.addColumnIfMissing('expenses', 'ocr_confidence', 'REAL');
+      await this.addColumnIfMissing('expenses', 'scan_source', 'TEXT');
+
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS expense_line_items (
+          id TEXT PRIMARY KEY,
+          expense_id TEXT NOT NULL,
+          name TEXT NOT NULL,
+          quantity REAL NOT NULL DEFAULT 1,
+          unit_price_paise INTEGER,
+          total_price_paise INTEGER NOT NULL,
+          confidence REAL,
+          FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_expense_line_items_expense ON expense_line_items(expense_id);
+      `);
+      await recordMigration(4, 'ocr_receipt_metadata_and_line_items');
     }
 
     // Ensure future schema changes bump CURRENT_DB_VERSION cleanly
@@ -659,6 +716,10 @@ class DatabaseService {
       // 2. Perform cascade deletion inside an atomic SQLite transaction
       await this.db.withTransactionAsync(async () => {
         await this.db!.runAsync(
+          'DELETE FROM expense_line_items WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)',
+          [groupId]
+        );
+        await this.db!.runAsync(
           'DELETE FROM expense_splits WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)',
           [groupId]
         );
@@ -738,6 +799,10 @@ class DatabaseService {
 
       // 2. Perform clearing inside an atomic SQLite transaction
       await this.db.withTransactionAsync(async () => {
+        await this.db!.runAsync(
+          'DELETE FROM expense_line_items WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)',
+          [groupId]
+        );
         await this.db!.runAsync(
           'DELETE FROM expense_splits WHERE expense_id IN (SELECT id FROM expenses WHERE group_id = ?)',
           [groupId]
@@ -1609,8 +1674,22 @@ class DatabaseService {
             [row.id]
           );
 
+          const lineItems = await this.db!.getAllAsync<ExpenseLineItemRow>(
+            'SELECT * FROM expense_line_items WHERE expense_id = ?',
+            [row.id]
+          );
+
           const mySplit = splits.find((s) => s.user_id === CURRENT_USER.id);
           const isCurrentUserPayer = row.payer_id === CURRENT_USER.id;
+
+          let ocrMetadata: any = null;
+          if (row.ocr_metadata_json) {
+            try {
+              ocrMetadata = JSON.parse(row.ocr_metadata_json);
+            } catch {
+              ocrMetadata = null;
+            }
+          }
 
           return {
             id: row.id,
@@ -1621,6 +1700,29 @@ class DatabaseService {
             currency: row.currency,
             category: row.category,
             date: row.date,
+            receiptUrl: row.receipt_url || null,
+            merchantName: row.merchant_name || null,
+            billTime: row.bill_time || null,
+            invoiceNumber: row.invoice_number || null,
+            subtotalPaise: row.subtotal_paise ?? null,
+            taxPaise: row.tax_paise ?? null,
+            cgstPaise: row.cgst_paise ?? null,
+            sgstPaise: row.sgst_paise ?? null,
+            igstPaise: row.igst_paise ?? null,
+            serviceChargePaise: row.service_charge_paise ?? null,
+            discountPaise: row.discount_paise ?? null,
+            ocrRawText: row.ocr_raw_text || null,
+            ocrMetadata,
+            ocrConfidence: row.ocr_confidence ?? null,
+            scanSource: row.scan_source || null,
+            lineItems: (lineItems || []).map((li) => ({
+              id: li.id,
+              name: li.name,
+              quantity: li.quantity,
+              unitPricePaise: li.unit_price_paise ?? null,
+              totalPricePaise: li.total_price_paise,
+              confidence: li.confidence ?? null,
+            })),
             payerId: row.payer_id,
             payerName: isCurrentUserPayer ? 'You' : row.payer_name || 'Member',
             isCurrentUserPayer,
@@ -1665,9 +1767,40 @@ class DatabaseService {
     customSplits?: { userId: string; amountPaise: number }[];
     notes?: string;
     attachedDocId?: string | null;
+    receiptUrl?: string | null;
+    merchantName?: string | null;
+    billTime?: string | null;
+    invoiceNumber?: string | null;
+    subtotalPaise?: number | null;
+    taxPaise?: number | null;
+    cgstPaise?: number | null;
+    sgstPaise?: number | null;
+    igstPaise?: number | null;
+    serviceChargePaise?: number | null;
+    discountPaise?: number | null;
+    ocrRawText?: string | null;
+    ocrMetadataJson?: string | null;
+    ocrConfidence?: number | null;
+    scanSource?: string | null;
+    lineItems?: Array<{
+      name: string;
+      quantity: number;
+      unitPricePaise?: number | null;
+      totalPricePaise: number;
+      confidence?: number | null;
+    }>;
+    attachedDocumentData?: {
+      title: string;
+      originalFilename: string;
+      storagePath: string;
+      mimeType: string;
+      fileSizeBytes: number;
+      category: 'FOOD' | 'HOTEL' | 'TRANSPORT' | 'TICKETS' | 'SHOPPING' | 'UTILITIES' | 'OTHER';
+      notes?: string | null;
+    } | null;
   }): Promise<any> {
     await this.init();
-    const id = 'exp-' + Date.now();
+    const id = 'exp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
 
     const effectiveSplitType = input.splitType || (input.customSplits && input.customSplits.length > 0 ? 'CUSTOM' : 'EQUAL');
@@ -1679,8 +1812,12 @@ class DatabaseService {
     if (this.db) {
       await this.db.withTransactionAsync(async () => {
         await this.db!.runAsync(
-          `INSERT INTO expenses (id, group_id, title, notes, amount_paise, currency, category, date, created_by_id, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO expenses (
+            id, group_id, title, notes, amount_paise, currency, category, date, receipt_url,
+            merchant_name, bill_time, invoice_number, subtotal_paise, tax_paise, cgst_paise, sgst_paise,
+            igst_paise, service_charge_paise, discount_paise, ocr_raw_text, ocr_metadata_json,
+            ocr_confidence, scan_source, created_by_id, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             input.groupId,
@@ -1690,6 +1827,21 @@ class DatabaseService {
             input.currency,
             input.category,
             input.date,
+            input.receiptUrl || input.attachedDocumentData?.storagePath || null,
+            input.merchantName || null,
+            input.billTime || null,
+            input.invoiceNumber || null,
+            input.subtotalPaise ?? null,
+            input.taxPaise ?? null,
+            input.cgstPaise ?? null,
+            input.sgstPaise ?? null,
+            input.igstPaise ?? null,
+            input.serviceChargePaise ?? null,
+            input.discountPaise ?? null,
+            input.ocrRawText || null,
+            input.ocrMetadataJson || null,
+            input.ocrConfidence ?? null,
+            input.scanSource || null,
             CURRENT_USER.id,
             now,
           ]
@@ -1710,7 +1862,48 @@ class DatabaseService {
           );
         }
 
-        if (input.attachedDocId === null) {
+        if (input.lineItems && input.lineItems.length > 0) {
+          for (let i = 0; i < input.lineItems.length; i++) {
+            const li = input.lineItems[i];
+            if (!li.name || !li.name.trim()) continue;
+            await this.db!.runAsync(
+              `INSERT INTO expense_line_items (id, expense_id, name, quantity, unit_price_paise, total_price_paise, confidence)
+               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              [
+                `li-${id}-${i + 1}`,
+                id,
+                li.name.trim(),
+                li.quantity || 1,
+                li.unitPricePaise ?? null,
+                li.totalPricePaise,
+                li.confidence ?? null,
+              ]
+            );
+          }
+        }
+
+        // Atomic receipt document creation inside the exact same transaction as expense!
+        if (input.attachedDocumentData) {
+          const docId = 'doc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          await this.db!.runAsync(
+            `INSERT INTO group_documents (id, group_id, expense_id, title, original_filename, storage_path, mime_type, file_size_bytes, category, notes, uploaded_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              docId,
+              input.groupId,
+              id,
+              input.attachedDocumentData.title,
+              input.attachedDocumentData.originalFilename,
+              input.attachedDocumentData.storagePath,
+              input.attachedDocumentData.mimeType,
+              input.attachedDocumentData.fileSizeBytes,
+              input.attachedDocumentData.category,
+              input.attachedDocumentData.notes || null,
+              now,
+              now,
+            ]
+          );
+        } else if (input.attachedDocId === null) {
           await this.db!.runAsync(
             'UPDATE group_documents SET expense_id = NULL, updated_at = ? WHERE expense_id = ?',
             [now, id]
@@ -1726,11 +1919,11 @@ class DatabaseService {
           `INSERT INTO activities (id, group_id, user_id, action, message, created_at)
            VALUES (?, ?, ?, ?, ?, ?)`,
           [
-            `act-${Date.now()}`,
+            `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
             input.groupId,
             CURRENT_USER.id,
-            'EXPENSE_CREATED',
-            `Added "${input.title}" (${formatCurrency(input.amountPaise, input.currency)})`,
+            input.scanSource && input.scanSource !== 'MANUAL' ? 'BILL_SCANNED' : 'EXPENSE_CREATED',
+            `Added "${input.title}" (${formatCurrency(input.amountPaise, input.currency)})${input.scanSource && input.scanSource !== 'MANUAL' ? ' via Smart Bill Scanner' : ''}`,
             now,
           ]
         );
@@ -1746,6 +1939,16 @@ class DatabaseService {
     const mySplit = splits.find((s) => s.userId === CURRENT_USER.id);
     const userSharePaise = mySplit ? ('amountPaise' in mySplit ? mySplit.amountPaise : (mySplit as any).amount) : 0;
 
+    let attachedReceipts: any[] = [];
+    if (input.attachedDocumentData) {
+      const createdDoc = await this.createDocument({
+        groupId: input.groupId,
+        expenseId: id,
+        ...input.attachedDocumentData,
+      });
+      attachedReceipts = [createdDoc];
+    }
+
     const newExp = {
       id,
       groupId: input.groupId,
@@ -1755,6 +1958,22 @@ class DatabaseService {
       currency: input.currency,
       category: input.category,
       date: input.date,
+      receiptUrl: input.receiptUrl || input.attachedDocumentData?.storagePath || null,
+      merchantName: input.merchantName || null,
+      billTime: input.billTime || null,
+      invoiceNumber: input.invoiceNumber || null,
+      subtotalPaise: input.subtotalPaise ?? null,
+      taxPaise: input.taxPaise ?? null,
+      cgstPaise: input.cgstPaise ?? null,
+      sgstPaise: input.sgstPaise ?? null,
+      igstPaise: input.igstPaise ?? null,
+      serviceChargePaise: input.serviceChargePaise ?? null,
+      discountPaise: input.discountPaise ?? null,
+      ocrRawText: input.ocrRawText || null,
+      ocrMetadata: input.ocrMetadataJson ? JSON.parse(input.ocrMetadataJson) : null,
+      ocrConfidence: input.ocrConfidence ?? null,
+      scanSource: input.scanSource || null,
+      lineItems: (input.lineItems || []).map((li, i) => ({ id: `li-${id}-${i + 1}`, ...li })),
       payerId: input.payerId,
       payerName: input.payerName || 'You',
       isCurrentUserPayer,
@@ -1766,7 +1985,7 @@ class DatabaseService {
         amountPaise: 'amountPaise' in s ? s.amountPaise : (s as any).amount,
         splitType: effectiveSplitType,
       })),
-      receipts: [],
+      receipts: attachedReceipts,
     };
     await AsyncStorage.setItem(WEB_STORAGE_PREFIX + 'expenses', JSON.stringify([newExp, ...existing]));
     return newExp;
@@ -1924,6 +2143,7 @@ class DatabaseService {
       await this.db.withTransactionAsync(async () => {
         // Safe document preservation: unlink attached receipts instead of deleting them!
         await this.db!.runAsync('UPDATE group_documents SET expense_id = NULL WHERE expense_id = ?', [id]);
+        await this.db!.runAsync('DELETE FROM expense_line_items WHERE expense_id = ?', [id]);
         await this.db!.runAsync('DELETE FROM expense_splits WHERE expense_id = ?', [id]);
         await this.db!.runAsync('DELETE FROM expense_payments WHERE expense_id = ?', [id]);
         await this.db!.runAsync('DELETE FROM expenses WHERE id = ?', [id]);
@@ -2665,6 +2885,7 @@ class DatabaseService {
       'expenses',
       'expense_payments',
       'expense_splits',
+      'expense_line_items',
       'settlements',
       'activities',
       'group_documents',
@@ -2705,9 +2926,10 @@ class DatabaseService {
       users: ['id', 'email', 'name', 'avatar_url', 'upi_id', 'currency_pref', 'theme_pref', 'created_at', 'updated_at'],
       groups: ['id', 'name', 'description', 'type', 'currency', 'budget_paise', 'start_date', 'end_date', 'invite_code', 'created_by_id', 'created_at', 'updated_at'],
       group_members: ['id', 'group_id', 'user_id', 'role', 'joined_at', 'nickname', 'phone', 'avatar_color', 'is_active'],
-      expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'created_by_id', 'created_at', 'updated_at'],
+      expenses: ['id', 'group_id', 'title', 'notes', 'amount_paise', 'currency', 'category', 'date', 'receipt_url', 'merchant_name', 'bill_time', 'invoice_number', 'subtotal_paise', 'tax_paise', 'cgst_paise', 'sgst_paise', 'igst_paise', 'service_charge_paise', 'discount_paise', 'ocr_raw_text', 'ocr_metadata_json', 'ocr_confidence', 'scan_source', 'created_by_id', 'created_at', 'updated_at'],
       expense_payments: ['id', 'expense_id', 'user_id', 'amount_paise'],
       expense_splits: ['id', 'expense_id', 'user_id', 'amount_paise', 'split_type', 'percentage'],
+      expense_line_items: ['id', 'expense_id', 'name', 'quantity', 'unit_price_paise', 'total_price_paise', 'confidence'],
       settlements: ['id', 'group_id', 'payer_id', 'payee_id', 'amount_paise', 'currency', 'status', 'notes', 'confirmed_at', 'rejected_at', 'payment_method', 'reference_id', 'created_at'],
       activities: ['id', 'group_id', 'user_id', 'action', 'message', 'created_at'],
       group_documents: ['id', 'group_id', 'expense_id', 'title', 'original_filename', 'storage_path', 'mime_type', 'file_size_bytes', 'category', 'notes', 'uploaded_at', 'updated_at'],

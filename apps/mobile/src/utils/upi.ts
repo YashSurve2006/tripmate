@@ -90,17 +90,21 @@ export async function launchUpiPayment(
   }
 
   try {
-    const canOpenTarget = await Linking.canOpenURL(targetUrl);
-    if (canOpenTarget) {
+    // On Android 11+ (including Android 16), Linking.canOpenURL can return false if a scheme
+    // isn't in <queries> yet — so try openURL directly inside try/catch before falling back.
+    try {
       await Linking.openURL(targetUrl);
       return { launched: true, url: targetUrl };
+    } catch {
+      // Try generic upi://pay chooser if specific app scheme wasn't installed
     }
 
     if (appId !== 'GENERIC') {
-      const canOpenFallback = await Linking.canOpenURL(fallbackUrl);
-      if (canOpenFallback) {
+      try {
         await Linking.openURL(fallbackUrl);
         return { launched: true, url: fallbackUrl };
+      } catch {
+        // Fall through to alert below
       }
     }
 
